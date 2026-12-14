@@ -1,0 +1,13 @@
+﻿node_modules/
+.env
+.env.*
+!.env.example
+.dart_tool/
+build/
+.next/
+dist/
+coverage/
+*.log
+.DS_Store
+.claude/
+
