@@ -1,0 +1,4 @@
+# Node.js projects only. The Flutter app (mobile/app) is deliberately excluded.
+packages:
+  - backend
+  - web/*

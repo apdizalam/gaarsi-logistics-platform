@@ -1,0 +1,19 @@
+{
+  "name": "gaarsi",
+  "private": true,
+  "version": "0.0.0",
+  "description": "GAARSI - Smart Deliveries. Real-Time Tracking.",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.17.0",
+    "prettier": "^3.0.0"
+  }
+}
