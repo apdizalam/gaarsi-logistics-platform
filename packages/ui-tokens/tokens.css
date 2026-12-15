@@ -1,0 +1,72 @@
+/*
+ * GAARSI design tokens (web). The only place raw colour values are allowed.
+ * Values come from Notion doc 02 (Brand Identity & Design System), sections 8, 9 and 12.
+ * The brand package's generated colors.json (full scales, dark theme) is not in the repo yet
+ * (task 111); the dark theme below reuses documented colours and is provisional until then.
+ */
+:root {
+  /* Brand (approved, fixed) */
+  --gaarsi-navy: #172554;
+  --gaarsi-orange: #ff8a24;
+  --gaarsi-white: #ffffff;
+
+  /* Neutrals */
+  --gaarsi-slate-50: #f8fafc; /* light background */
+  --gaarsi-slate-200: #e2e8f0; /* border */
+  --gaarsi-slate-500: #64748b; /* secondary text on white/page only */
+  --gaarsi-slate-600: #475569; /* secondary text on muted surfaces */
+  --gaarsi-slate-900: #0f172a; /* main text */
+
+  /* Status fills/icons */
+  --gaarsi-success: #16a34a;
+  --gaarsi-error: #dc2626;
+  --gaarsi-warning: #f59e0b;
+  --gaarsi-info: #2563eb;
+
+  /* Accessible text variant: orange-toned text (5.53:1 on white). Never #ff8a24 as text. */
+  --gaarsi-orange-text: #9e5616;
+
+  /* Semantic (light) */
+  --background: var(--gaarsi-slate-50);
+  --surface: var(--gaarsi-white);
+  --foreground: var(--gaarsi-slate-900);
+  --muted-foreground: var(--gaarsi-slate-600);
+  --border: var(--gaarsi-slate-200);
+  --primary: var(--gaarsi-navy);
+  --primary-foreground: var(--gaarsi-white);
+  --accent: var(--gaarsi-orange);
+  --accent-foreground: var(--gaarsi-navy); /* never white on orange */
+  --accent-text: var(--gaarsi-orange-text);
+
+  /* Typography (families; fonts are bundled in a later task, system fallbacks until then) */
+  --font-display: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
+  --font-body: 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --font-code: 'JetBrains Mono', ui-monospace, monospace;
+
+  /* Radius: 6 / 10 / 12 / 16 / 24 / full */
+  --radius-xs: 6px;
+  --radius-sm: 10px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+  --radius-full: 9999px;
+
+  /* Motion */
+  --duration-fast: 120ms;
+  --duration-base: 180ms;
+  --duration-slow: 260ms;
+}
+
+/* Dark (provisional, see header) */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: var(--gaarsi-slate-900);
+    --surface: var(--gaarsi-navy);
+    --foreground: var(--gaarsi-slate-50);
+    --muted-foreground: var(--gaarsi-slate-200);
+    --border: var(--gaarsi-slate-600);
+    --primary: var(--gaarsi-slate-50);
+    --primary-foreground: var(--gaarsi-navy);
+    --accent-text: var(--gaarsi-orange);
+  }
+}
