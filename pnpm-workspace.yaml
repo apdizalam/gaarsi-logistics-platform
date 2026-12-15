@@ -2,3 +2,9 @@
 packages:
   - backend
   - web/*
+
+# Dependency build scripts are denied by default; approve one only when a tool needs it.
+allowBuilds:
+  esbuild: false
+  sharp: false
+  unrs-resolver: false

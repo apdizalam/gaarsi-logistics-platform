@@ -44,3 +44,7 @@ Thumbs.db
 .vscode/*
 !.vscode/extensions.json
 .claude/
+
+# Next.js generated
+next-env.d.ts
+AGENTS.md
