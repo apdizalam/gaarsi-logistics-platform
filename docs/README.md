@@ -22,3 +22,5 @@ Project documentation. **Notion is the source of truth**; these Markdown files a
 | 16  | [Future Enhancements](16-future-enhancements.md)                     |
 
 Diagrams are written in Mermaid and render on GitHub.
+
+Setup guide (repository only): [Database setup on Windows](database-setup-windows.md).

@@ -84,20 +84,19 @@ Source: [operations.osmfoundation.org/policies/tiles](http://operations.osmfound
 
 The brief asks that every addition be justified. These are proposed and need your approval before adoption:
 
-| Technology                            | Purpose                                                                   | Why it is needed                                         |
-| ------------------------------------- | ------------------------------------------------------------------------- | -------------------------------------------------------- |
-| Docker + Docker Compose               | Run PostgreSQL/PostGIS and the API locally with one command               | Reproducible setup for reviewers (NFR-09)                |
-| pnpm workspaces                       | Monorepo package management for backend, two web apps and shared packages | Share UI tokens and types without duplication            |
-| node-pg-migrate                       | SQL migrations                                                            | Plain SQL with PostGIS support, no heavy ORM abstraction |
-| Kysely                                | Type-safe SQL query builder                                               | Typed queries while keeping full PostGIS SQL access      |
-| Argon2 (node)                         | Password hashing                                                          | Current recommended algorithm (SEC-01)                   |
-| Pino                                  | Structured logging                                                        | JSON logs with request IDs (NFR-07)                      |
-| Helmet, express-rate-limit            | HTTP security headers, rate limiting                                      | SEC-07, SEC-11                                           |
-| Firebase Cloud Messaging              | Push notifications                                                        | Free push delivery to Android/iOS (FR-NOT-02)            |
-| Leaflet / react-leaflet               | Web maps                                                                  | Open-source OSM map for dashboards                       |
-| Testcontainers                        | Real PostGIS database in integration tests                                | Tenant isolation is tested against a real database       |
-| OpenAPI (zod-to-openapi) + Swagger UI | API documentation generated from Zod schemas                              | Docs stay in sync with validation                        |
-| Lucide icons, Inter font              | Icons and typography                                                      | Free, consistent across Flutter and web                  |
+| Technology                              | Purpose                                                                          | Why it is needed                                         |
+| --------------------------------------- | -------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| pnpm workspaces                         | Monorepo package management for backend, two web apps and shared packages        | Share UI tokens and types without duplication            |
+| node-pg-migrate                         | SQL migrations                                                                   | Plain SQL with PostGIS support, no heavy ORM abstraction |
+| Kysely                                  | Type-safe SQL query builder                                                      | Typed queries while keeping full PostGIS SQL access      |
+| Argon2 (node)                           | Password hashing                                                                 | Current recommended algorithm (SEC-01)                   |
+| Pino                                    | Structured logging                                                               | JSON logs with request IDs (NFR-07)                      |
+| Helmet, express-rate-limit              | HTTP security headers, rate limiting                                             | SEC-07, SEC-11                                           |
+| Firebase Cloud Messaging                | Push notifications                                                               | Free push delivery to Android/iOS (FR-NOT-02)            |
+| Leaflet / react-leaflet                 | Web maps                                                                         | Open-source OSM map for dashboards                       |
+| Dedicated test database (`gaarsi_test`) | Real PostGIS database in integration tests (native locally, apt-installed in CI) | Tenant isolation is tested against a real database       |
+| OpenAPI (zod-to-openapi) + Swagger UI   | API documentation generated from Zod schemas                                     | Docs stay in sync with validation                        |
+| Lucide icons, Inter font                | Icons and typography                                                             | Free, consistent across Flutter and web                  |
 
 ## Hosting candidates (free tiers, to verify at Phase 10)
 

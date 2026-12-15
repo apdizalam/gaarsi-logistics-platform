@@ -6,19 +6,21 @@
 
 ## Environments
 
-| Environment | Purpose            | Where                                                                                            |
-| ----------- | ------------------ | ------------------------------------------------------------------------------------------------ |
-| Local       | Development        | Docker Compose: PostGIS, API, both dashboards; Flutter on emulator or device                     |
-| CI          | Automated checks   | GitHub Actions with a PostGIS service container                                                  |
-| Demo        | Portfolio showcase | Free hosting, if available after verification; otherwise a recorded demo plus local instructions |
+| Environment | Purpose            | Where                                                                                                          |
+| ----------- | ------------------ | -------------------------------------------------------------------------------------------------------------- |
+| Local       | Development        | Native PostgreSQL + PostGIS (Windows service), API and both dashboards via pnpm; Flutter on emulator or device |
+| CI          | Automated checks   | GitHub Actions; PostgreSQL + PostGIS installed on the runner with apt (no containers)                          |
+| Demo        | Portfolio showcase | Free hosting, if available after verification; otherwise a recorded demo plus local instructions               |
 
 ## Local setup (target)
+
+GAARSI does not use Docker or containers. The database is a native PostgreSQL + PostGIS install.
 
 ```bash
 git clone https://github.com/apdizalam/gaarsi-logistics-platform.git
 cd gaarsi-logistics-platform
 cp .env.example .env          # fill in local values; never commit .env
-docker compose up -d          # PostGIS + API
+# PostgreSQL + PostGIS run as a native Windows service: docs/database-setup-windows.md
 pnpm install
 pnpm db:migrate && pnpm db:seed
 pnpm dev                      # API + company + admin dashboards
@@ -37,13 +39,13 @@ cd mobile/app && flutter run
 
 ## Demo hosting candidates (to verify in Phase 10)
 
-| Component            | Candidate approach                                                           | Requirement to verify                                    |
-| -------------------- | ---------------------------------------------------------------------------- | -------------------------------------------------------- |
-| PostgreSQL + PostGIS | A managed Postgres free tier that supports the PostGIS extension             | PostGIS availability, storage, sleep/inactivity rules    |
-| Backend + Socket.IO  | A free container or Node host that supports long-lived WebSocket connections | WebSocket support, sleep after inactivity, monthly hours |
-| Dashboards           | A free static/Next.js host                                                   | Two separate projects allowed; custom paths              |
-| Mobile               | APK attached to GitHub Releases                                              | None (no store fees)                                     |
-| Map tiles            | OSM tiles for the low-traffic demo only                                      | Tile policy; switch to a provider if usage grows         |
+| Component            | Candidate approach                                               | Requirement to verify                                    |
+| -------------------- | ---------------------------------------------------------------- | -------------------------------------------------------- |
+| PostgreSQL + PostGIS | A managed Postgres free tier that supports the PostGIS extension | PostGIS availability, storage, sleep/inactivity rules    |
+| Backend + Socket.IO  | A free Node host that supports long-lived WebSocket connections  | WebSocket support, sleep after inactivity, monthly hours |
+| Dashboards           | A free static/Next.js host                                       | Two separate projects allowed; custom paths              |
+| Mobile               | APK attached to GitHub Releases                                  | None (no store fees)                                     |
+| Map tiles            | OSM tiles for the low-traffic demo only                          | Tile policy; switch to a provider if usage grows         |
 
 ## Secrets and configuration
 
