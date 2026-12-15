@@ -1,0 +1,65 @@
+# 15 · Deployment Plan
+
+> Source of truth: Notion. Exported 2026-12-14.
+
+> Free-first. No paid plan is used without your approval. Free tiers change often, so provider limits are checked at deployment time (Phase 10) and recorded here with the date, not assumed now.
+
+## Environments
+
+| Environment | Purpose            | Where                                                                                            |
+| ----------- | ------------------ | ------------------------------------------------------------------------------------------------ |
+| Local       | Development        | Docker Compose: PostGIS, API, both dashboards; Flutter on emulator or device                     |
+| CI          | Automated checks   | GitHub Actions with a PostGIS service container                                                  |
+| Demo        | Portfolio showcase | Free hosting, if available after verification; otherwise a recorded demo plus local instructions |
+
+## Local setup (target)
+
+```bash
+git clone https://github.com/apdizalam/gaarsi-logistics-platform.git
+cd gaarsi-logistics-platform
+cp .env.example .env          # fill in local values; never commit .env
+docker compose up -d          # PostGIS + API
+pnpm install
+pnpm db:migrate && pnpm db:seed
+pnpm dev                      # API + company + admin dashboards
+cd mobile/app && flutter run
+```
+
+## CI/CD pipeline (GitHub Actions)
+
+| Workflow       | Trigger                          | Steps                                                                                      |
+| -------------- | -------------------------------- | ------------------------------------------------------------------------------------------ |
+| `backend.yml`  | Changes in backend/ or database/ | Install → lint → type check → migrate test DB → unit + integration tests → coverage report |
+| `web.yml`      | Changes in web/ or packages/     | Install → lint → type check → build both apps → Playwright (on PR)                         |
+| `mobile.yml`   | Changes in mobile/               | flutter analyze → flutter test → build APK (on main)                                       |
+| `security.yml` | Push, weekly                     | Dependency audit, secret scanning, CodeQL (free for public repos)                          |
+| `release.yml`  | Tag `v*`                         | Build artifacts, attach APK, generate OpenAPI file, release notes                          |
+
+## Demo hosting candidates (to verify in Phase 10)
+
+| Component            | Candidate approach                                                           | Requirement to verify                                    |
+| -------------------- | ---------------------------------------------------------------------------- | -------------------------------------------------------- |
+| PostgreSQL + PostGIS | A managed Postgres free tier that supports the PostGIS extension             | PostGIS availability, storage, sleep/inactivity rules    |
+| Backend + Socket.IO  | A free container or Node host that supports long-lived WebSocket connections | WebSocket support, sleep after inactivity, monthly hours |
+| Dashboards           | A free static/Next.js host                                                   | Two separate projects allowed; custom paths              |
+| Mobile               | APK attached to GitHub Releases                                              | None (no store fees)                                     |
+| Map tiles            | OSM tiles for the low-traffic demo only                                      | Tile policy; switch to a provider if usage grows         |
+
+## Secrets and configuration
+
+- `.env.example` committed with every variable documented and no real values.
+- Real secrets only in local `.env` and in the host's or GitHub's encrypted secrets.
+- Required: `DATABASE_URL`, `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`, `CORS_ORIGINS`, `TILE_URL`, `TILE_USER_AGENT`; optional: `GEMINI_API_KEY`, `GEMINI_MODEL`, `AI_ENABLED`, `FCM_*`.
+- Secret scanning runs in CI; any leaked secret is rotated immediately.
+
+## Release process
+
+1. All Phase 09 exit criteria met.
+2. Merge `develop` → `main` through a PR with green checks.
+3. Tag `v1.0.0` with release notes.
+4. Deploy demo (if hosting verified) and run the smoke checklist.
+5. Update README badges, screenshots and the Notion project (GitHub URL, Live Demo URL, Status).
+
+## Rollback
+
+App deploys are versioned; roll back to the previous release tag. Migrations are reversible, and destructive migrations require a backup first.
