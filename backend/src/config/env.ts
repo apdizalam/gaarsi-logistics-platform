@@ -10,11 +10,20 @@ const optionalString = z
   .optional()
   .transform((v) => (v === undefined || v.trim() === '' ? undefined : v.trim()));
 
+/** Treats a blank value (e.g. `LOG_LEVEL=` copied from .env.example) as unset. */
+const blankAsUnset = (v: unknown) => (typeof v === 'string' && v.trim() === '' ? undefined : v);
+
 const schema = z
   .object({
-    NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
-    PORT: z.coerce.number().int().min(1).max(65535).default(4000),
-    LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).optional(),
+    NODE_ENV: z.preprocess(
+      blankAsUnset,
+      z.enum(['development', 'test', 'production']).default('development'),
+    ),
+    PORT: z.preprocess(blankAsUnset, z.coerce.number().int().min(1).max(65535).default(4000)),
+    LOG_LEVEL: z.preprocess(
+      blankAsUnset,
+      z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).optional(),
+    ),
     DATABASE_URL: optionalString.pipe(
       z
         .string()

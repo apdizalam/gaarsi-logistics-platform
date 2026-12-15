@@ -27,7 +27,9 @@ The installer registers a Windows service named `postgresql-x64-16` that starts 
 1. Open **Stack Builder** from the Start menu (installed with PostgreSQL).
 2. Select the `PostgreSQL 16 on port 5432` installation.
 3. Under **Spatial Extensions**, choose the latest **PostGIS 3.x Bundle for PostgreSQL 16**.
-4. Accept the defaults. You don't need the bundle's sample spatial database.
+4. Accept the defaults, but untick **Create spatial database** (not needed) and **Allow Out-db Rasters** (GAARSI uses no rasters; leaving it off stops the database reading arbitrary files).
+
+If Stack Builder freezes while downloading, close it and run the bundle installer directly from the official site, `https://download.osgeo.org/postgis/windows/pg16/` (older versions are in `archive/`); check it against the `.md5` file published next to it.
 
 ## 3. Add the command-line tools to PATH (optional)
 
@@ -39,7 +41,15 @@ C:\Program Files\PostgreSQL\16\bin
 
 ## 4. Create the GAARSI role and databases
 
-Open **SQL Shell (psql)** or run `psql -U postgres`, then:
+**Quickest:** from the repo root run
+
+```powershell
+node scripts/setup-local-db.mjs
+```
+
+It asks for the `postgres` password (hidden), creates `gaarsi_owner` with a generated password, creates both databases with PostGIS, and writes `DATABASE_URL` and `TEST_DATABASE_URL` into `.env`. Nothing secret is printed. It is safe to run again (it rotates the `gaarsi_owner` password). Then skip to step 6.
+
+**Manually:** open **SQL Shell (psql)** or run `psql -U postgres`, then:
 
 ```sql
 -- Owner role used by migrations. Pick your own strong password.
@@ -55,7 +65,7 @@ CREATE EXTENSION IF NOT EXISTS postgis;
 CREATE EXTENSION IF NOT EXISTS postgis;
 ```
 
-The first migration also runs `CREATE EXTENSION IF NOT EXISTS postgis`, which is a no-op once this step is done. UUIDs use PostgreSQL's built-in `gen_random_uuid()`. The runtime role `gaarsi_app` (not the table owner, used with row-level security) is created by a later migration task.
+PostGIS must be enabled here, as `postgres`: it is not a trusted extension, and `gaarsi_owner` is deliberately not a superuser. The first migration checks for it and stops with a clear message if it is missing. UUIDs use PostgreSQL's built-in `gen_random_uuid()`. The runtime role `gaarsi_app` (not the table owner, used with row-level security) is created by a later migration task.
 
 ## 5. Point the backend at the database
 
@@ -63,15 +73,21 @@ In the repo-root `.env` (copied from `.env.example`, never committed):
 
 ```
 DATABASE_URL=postgresql://gaarsi_owner:YOUR_PASSWORD@localhost:5432/gaarsi_dev
+TEST_DATABASE_URL=postgresql://gaarsi_owner:YOUR_PASSWORD@localhost:5432/gaarsi_test
 ```
 
-Tests use `gaarsi_test`, so test runs never touch development data.
+Integration tests use `gaarsi_test` and roll its migrations back and forward, so test runs never touch development data. If the password contains special characters such as `@`, `:` or `/`, URL-encode them.
 
-## 6. Check it works
+## 6. Run migrations and check it works
 
 ```powershell
 psql -U gaarsi_owner -d gaarsi_dev -c "SELECT postgis_full_version();"
+pnpm db:migrate        # apply all pending migrations to DATABASE_URL
+pnpm db:rollback       # undo the most recent migration
+pnpm test              # includes the database integration tests when TEST_DATABASE_URL is set
 ```
+
+With the backend running (`pnpm --filter backend dev`), `GET http://localhost:4000/health` returns `database.status: "ok"` with the PostgreSQL and PostGIS versions, or HTTP 503 with `database.status: "error"` when the database is down.
 
 ## Start, stop and status
 
@@ -91,9 +107,10 @@ GitHub Actions installs PostgreSQL and PostGIS on the Ubuntu runner with `apt`. 
 
 ## Troubleshooting
 
-| Symptom                                         | Check                                                              |
-| ----------------------------------------------- | ------------------------------------------------------------------ |
-| `connection refused` on port 5432               | The `postgresql-x64-16` service is running                         |
-| `password authentication failed`                | The user and password in `DATABASE_URL` match the role you created |
-| `could not open extension control file postgis` | PostGIS bundle installed for **PostgreSQL 16** (step 2)            |
-| `permission denied to create extension postgis` | Run `CREATE EXTENSION postgis` as `postgres` (step 4)              |
+| Symptom                                                                              | Check                                                                                                                                                                                        |
+| ------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `connection refused` on port 5432                                                    | The `postgresql-x64-16` service is running                                                                                                                                                   |
+| `password authentication failed`                                                     | The user and password in `DATABASE_URL` match the role you created                                                                                                                           |
+| `could not open extension control file postgis`                                      | PostGIS bundle installed for **PostgreSQL 16** (step 2)                                                                                                                                      |
+| `permission denied to create extension postgis`                                      | Run `CREATE EXTENSION postgis` as `postgres` (step 4)                                                                                                                                        |
+| `could not load library "...postgis-3.dll": The specified module could not be found` | A dependency DLL is missing from `bin`. The PostGIS 3.6.2-1 bundle puts `libwinpthread-1.dll` only in `bin\postgisgui\`; copy it (as administrator) to `C:\Program Files\PostgreSQL\16\bin\` |
