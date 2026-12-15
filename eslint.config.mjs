@@ -3,7 +3,15 @@ import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
   {
-    ignores: ['**/node_modules/**', '**/dist/**', '**/build/**', '**/.next/**', 'mobile/**'],
+    ignores: [
+      '**/node_modules/**',
+      '**/dist/**',
+      '**/build/**',
+      '**/.next/**',
+      'mobile/**',
+      // Web apps lint themselves (eslint-config-next); see each app's lint script.
+      'web/**',
+    ],
   },
   js.configs.recommended,
   {
