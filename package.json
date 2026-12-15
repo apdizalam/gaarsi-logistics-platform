@@ -13,7 +13,9 @@
     "typecheck": "pnpm -r --if-present typecheck",
     "test": "pnpm -r --if-present test",
     "build": "pnpm -r --if-present build",
-    "check:hex": "node scripts/check-raw-hex.mjs"
+    "check:hex": "node scripts/check-raw-hex.mjs",
+    "db:migrate": "pnpm --filter backend db:migrate",
+    "db:rollback": "pnpm --filter backend db:rollback"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

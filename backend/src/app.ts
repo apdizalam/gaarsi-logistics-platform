@@ -4,11 +4,17 @@ import { pinoHttp } from 'pino-http';
 import { randomUUID } from 'node:crypto';
 import { errorHandler } from './middleware/errorHandler.js';
 import { notFound } from './middleware/notFound.js';
-import { healthRouter } from './modules/health/health.routes.js';
+import type { DatabaseHealthCheck } from './db/health.js';
+import { createHealthRouter } from './modules/health/health.routes.js';
 import { logger } from './utils/logger.js';
 
+export interface AppDeps {
+  /** Database health check. Defaults to "not configured" (no database). */
+  checkDatabase?: DatabaseHealthCheck;
+}
+
 /** App factory: builds a fresh Express app so tests can create isolated instances. */
-export function createApp(): Express {
+export function createApp(deps: AppDeps = {}): Express {
   const app = express();
   app.disable('x-powered-by');
 
@@ -26,7 +32,7 @@ export function createApp(): Express {
   );
   app.use(express.json({ limit: '100kb' }));
 
-  app.use(healthRouter);
+  app.use(createHealthRouter(deps.checkDatabase));
 
   app.use(notFound);
   app.use(errorHandler);

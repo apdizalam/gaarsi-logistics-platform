@@ -35,6 +35,13 @@ describe('loadConfig', () => {
     expect(config.GEMINI_API_KEY).toBeUndefined();
   });
 
+  it('treats blank NODE_ENV, PORT and LOG_LEVEL as unset (defaults apply)', () => {
+    const config = loadConfig({ NODE_ENV: '', PORT: ' ', LOG_LEVEL: '' });
+    expect(config.NODE_ENV).toBe('development');
+    expect(config.PORT).toBe(4000);
+    expect(config.LOG_LEVEL).toBeUndefined();
+  });
+
   it('parses PORT and a comma-separated CORS list', () => {
     const config = loadConfig({
       PORT: '5000',

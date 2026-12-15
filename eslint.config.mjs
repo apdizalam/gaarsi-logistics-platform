@@ -25,6 +25,6 @@ export default tseslint.config(
   {
     // Repository scripts run in Node.js.
     files: ['scripts/**/*.mjs'],
-    languageOptions: { globals: { process: 'readonly', console: 'readonly' } },
+    languageOptions: { globals: { process: 'readonly', console: 'readonly', URL: 'readonly' } },
   },
 );
