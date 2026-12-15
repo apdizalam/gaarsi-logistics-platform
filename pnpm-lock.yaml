@@ -61,8 +61,13 @@ importers:
         specifier: ^5.1.2
         version: 5.1.2(@types/node@26.6.12)(vite@8.4.3(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16))
 
+  packages/ui-tokens: {}
+
   web/company-dashboard:
     dependencies:
+      '@gaarsi/ui-tokens':
+        specifier: workspace:*
+        version: link:../../packages/ui-tokens
       next:
         specifier: 16.5.1
         version: 16.5.1(@babel/core@7.29.19(supports-color@7.2.0))(@types/node@20.19.43)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -100,6 +105,9 @@ importers:
 
   web/super-admin-dashboard:
     dependencies:
+      '@gaarsi/ui-tokens':
+        specifier: workspace:*
+        version: link:../../packages/ui-tokens
       next:
         specifier: 16.5.1
         version: 16.5.1(@babel/core@7.29.19(supports-color@7.2.0))(@types/node@20.19.43)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)

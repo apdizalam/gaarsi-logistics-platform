@@ -2,6 +2,7 @@
 packages:
   - backend
   - web/*
+  - packages/*
 
 # Dependency build scripts are denied by default; approve one only when a tool needs it.
 allowBuilds:

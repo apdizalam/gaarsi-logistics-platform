@@ -1,0 +1,38 @@
+/*
+ * Tailwind CSS v4 theme for GAARSI (the v4 replacement for a JS preset).
+ * Usage in an app's global CSS:
+ *   @import 'tailwindcss';
+ *   @import '@gaarsi/ui-tokens/theme.css';
+ * Then use classes such as bg-background, text-foreground, bg-accent, text-accent-foreground,
+ * border-border, font-display, rounded-md. Spacing keeps Tailwind's 4 px base scale.
+ */
+@import './tokens.css';
+
+@theme inline {
+  --color-navy: var(--gaarsi-navy);
+  --color-orange: var(--gaarsi-orange);
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-foreground: var(--foreground);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent-text: var(--accent-text);
+  --color-success: var(--gaarsi-success);
+  --color-error: var(--gaarsi-error);
+  --color-warning: var(--gaarsi-warning);
+  --color-info: var(--gaarsi-info);
+
+  --font-display: var(--font-display);
+  --font-sans: var(--font-body);
+  --font-mono: var(--font-code);
+
+  --radius-xs: var(--radius-xs);
+  --radius-sm: var(--radius-sm);
+  --radius-md: var(--radius-md);
+  --radius-lg: var(--radius-lg);
+  --radius-xl: var(--radius-xl);
+}
