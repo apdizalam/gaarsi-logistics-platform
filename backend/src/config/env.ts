@@ -1,0 +1,82 @@
+import { existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { z } from 'zod';
+
+/** Secrets must be long enough to resist brute force (32+ chars, e.g. `openssl rand -base64 48`). */
+const secret = z.string().min(32, 'must be at least 32 characters');
+
+const optionalString = z
+  .string()
+  .optional()
+  .transform((v) => (v === undefined || v.trim() === '' ? undefined : v.trim()));
+
+const schema = z
+  .object({
+    NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+    PORT: z.coerce.number().int().min(1).max(65535).default(4000),
+    LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).optional(),
+    DATABASE_URL: optionalString.pipe(
+      z
+        .string()
+        .regex(/^postgres(ql)?:\/\//, 'must be a postgres:// or postgresql:// URL')
+        .optional(),
+    ),
+    JWT_ACCESS_SECRET: optionalString.pipe(secret.optional()),
+    JWT_REFRESH_SECRET: optionalString.pipe(secret.optional()),
+    CORS_ORIGINS: z
+      .string()
+      .optional()
+      .transform((v) =>
+        (v ?? '')
+          .split(',')
+          .map((o) => o.trim())
+          .filter(Boolean),
+      )
+      .pipe(z.array(z.url({ protocol: /^https?$/ }))),
+    GEMINI_API_KEY: optionalString,
+  })
+  .superRefine((env, ctx) => {
+    // Production cannot start without a database or auth secrets.
+    if (env.NODE_ENV !== 'production') return;
+    for (const key of ['DATABASE_URL', 'JWT_ACCESS_SECRET', 'JWT_REFRESH_SECRET'] as const) {
+      if (!env[key])
+        ctx.addIssue({ code: 'custom', path: [key], message: 'is required in production' });
+    }
+    if (env.JWT_ACCESS_SECRET && env.JWT_ACCESS_SECRET === env.JWT_REFRESH_SECRET) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['JWT_REFRESH_SECRET'],
+        message: 'must differ from JWT_ACCESS_SECRET',
+      });
+    }
+  });
+
+export type Config = z.infer<typeof schema>;
+
+/** Thrown when the environment is invalid. The message names variables only, never their values. */
+export class ConfigError extends Error {
+  constructor(public readonly problems: string[]) {
+    super(`Invalid environment configuration:\n${problems.map((p) => `  - ${p}`).join('\n')}`);
+    this.name = 'ConfigError';
+  }
+}
+
+/** Validates an environment object. Pure: pass `process.env` in production, a plain object in tests. */
+export function loadConfig(env: Record<string, string | undefined>): Config {
+  const result = schema.safeParse(env);
+  if (!result.success) {
+    throw new ConfigError(
+      result.error.issues.map((i) => `${i.path.join('.') || 'environment'}: ${i.message}`),
+    );
+  }
+  return result.data;
+}
+
+/**
+ * Loads the repo-root `.env` into `process.env` if it exists (variables already set win).
+ * The path is resolved from this file, so it works from `src/` (tsx) and `dist/` (node).
+ */
+export function loadDotEnv(): void {
+  const path = fileURLToPath(new URL('../../../.env', import.meta.url));
+  if (existsSync(path)) process.loadEnvFile(path);
+}
