@@ -30,18 +30,18 @@
 
 ## Phases
 
-| Phase                                 | Goal                                    | Exit criteria                                                                                                             |
-| ------------------------------------- | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| **01 Planning & Documentation**       | All planning docs and the task database | 16 docs reviewed and approved by you; tasks ordered with dependencies                                                     |
-| **02 Project Foundation**             | Repo, monorepo, app skeletons, DB, CI   | Repo exists; `docker compose up` starts PostGIS + API; health endpoint test passes in CI; Flutter and both web apps build |
-| **03 Authentication & Authorization** | Identity, roles, tenant isolation       | Auth tests pass; tenant isolation suite (REST) passes with 2 seeded companies                                             |
-| **04 Mobile Application**             | Design system and app shells            | Customer and driver shells with role routing; widget tests pass; Somali/English strings                                   |
-| **05 Web Dashboards**                 | Company and Super Admin apps            | Both apps with protected navigation and core pages; Playwright smoke tests pass                                           |
-| **06 Delivery Management**            | End-to-end delivery lifecycle           | State machine 100% transition coverage; assignment rules tested; full lifecycle works across app and dashboard            |
-| **07 Real-Time Tracking**             | Live GPS                                | Socket authorization tests pass; location appears within 3 s; GPS stops at final status (verified on device)              |
-| **08 AI & Notifications**             | Assistant and push                      | AI answers only from tools; fallback tested with AI disabled; push received on device                                     |
-| **09 Testing & Stabilization**        | Quality gate                            | All test suites green; security checklist complete; no open Critical/High bugs                                            |
-| **10 Landing Page & Release**         | Public presentation                     | Landing page live (if a free option exists), README with screenshots and demo guide, tagged v1.0.0                        |
+| Phase                                 | Goal                                    | Exit criteria                                                                                                                                                 |
+| ------------------------------------- | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **01 Planning & Documentation**       | All planning docs and the task database | 16 docs reviewed and approved by you; tasks ordered with dependencies                                                                                         |
+| **02 Project Foundation**             | Repo, monorepo, app skeletons, DB, CI   | Repo exists; local PostgreSQL + PostGIS service runs and migrations apply; health endpoint (with DB check) test passes in CI; Flutter and both web apps build |
+| **03 Authentication & Authorization** | Identity, roles, tenant isolation       | Auth tests pass; tenant isolation suite (REST) passes with 2 seeded companies                                                                                 |
+| **04 Mobile Application**             | Design system and app shells            | Customer and driver shells with role routing; widget tests pass; Somali/English strings                                                                       |
+| **05 Web Dashboards**                 | Company and Super Admin apps            | Both apps with protected navigation and core pages; Playwright smoke tests pass                                                                               |
+| **06 Delivery Management**            | End-to-end delivery lifecycle           | State machine 100% transition coverage; assignment rules tested; full lifecycle works across app and dashboard                                                |
+| **07 Real-Time Tracking**             | Live GPS                                | Socket authorization tests pass; location appears within 3 s; GPS stops at final status (verified on device)                                                  |
+| **08 AI & Notifications**             | Assistant and push                      | AI answers only from tools; fallback tested with AI disabled; push received on device                                                                         |
+| **09 Testing & Stabilization**        | Quality gate                            | All test suites green; security checklist complete; no open Critical/High bugs                                                                                |
+| **10 Landing Page & Release**         | Public presentation                     | Landing page live (if a free option exists), README with screenshots and demo guide, tagged v1.0.0                                                            |
 
 ## Phase detail
 

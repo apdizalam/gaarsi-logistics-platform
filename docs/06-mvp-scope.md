@@ -63,7 +63,7 @@ AI never invents order statuses, parcel locations or payment values.
 - [ ] Multi-tenant isolation enforced on the backend and proven by tests
 - [ ] Audit logging of sensitive actions
 - [ ] Somali and English UI strings
-- [ ] Docker Compose local setup
+- [ ] Native local setup guide (Windows: PostgreSQL + PostGIS service)
 - [ ] CI with lint, type check and tests
 - [ ] Mock partner integration demo (API key + webhook)
 
