@@ -14,6 +14,8 @@ import type { DriversService } from './modules/company/drivers.service.js';
 import { createCompanyRouter } from './modules/company/company.routes.js';
 import { createHealthRouter } from './modules/health/health.routes.js';
 import { createMeRouter } from './modules/me/me.routes.js';
+import { createOnboardingRouter } from './modules/onboarding/onboarding.routes.js';
+import type { OnboardingService } from './modules/onboarding/onboarding.service.js';
 import { logger } from './utils/logger.js';
 
 export interface AppDeps {
@@ -24,6 +26,8 @@ export interface AppDeps {
   /** Company Dashboard services (need auth too). */
   company?: CompanyService;
   drivers?: DriversService;
+  /** Public company applications. */
+  onboarding?: OnboardingService;
   /** Browser origins allowed to call the API (CORS_ORIGINS). Default: none. */
   corsOrigins?: readonly string[];
   /** Overrides for rate limits (tests). Defaults follow SEC-07. */
@@ -68,6 +72,9 @@ export function createApp(deps: AppDeps = {}): Express {
 
   app.use(createHealthRouter(deps.checkDatabase));
   app.use('/api', limits.api);
+  if (deps.onboarding) {
+    app.use('/api/v1/companies', createOnboardingRouter(deps.onboarding, limits));
+  }
   if (deps.auth) {
     app.use('/api/v1/auth', createAuthRouter(deps.auth, limits));
     app.use('/api/v1/me', createMeRouter(deps.auth));

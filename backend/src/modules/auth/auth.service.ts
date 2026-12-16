@@ -64,6 +64,21 @@ const toPublicUser = (u: UserRow): PublicUser => ({
   mustChangePassword: u.must_change_password,
 });
 
+const BLOCKED_MESSAGES: Record<string, string> = {
+  PENDING: 'Your company is waiting for approval by GAARSI',
+  SUSPENDED: 'Your company account has been suspended',
+  REJECTED: 'Your company application was not approved',
+};
+
+/** BR-10: shown only after the password is verified, so it reveals nothing to strangers. */
+const companyBlocked = (block: { status: string; reason: string | null }) =>
+  new AppError(
+    403,
+    'COMPANY_SUSPENDED',
+    BLOCKED_MESSAGES[block.status] ?? 'This company account is not active',
+    { companyStatus: block.status, reason: block.reason },
+  );
+
 export interface RequestContext {
   ip?: string;
 }
@@ -105,6 +120,28 @@ export function createAuthService(pool: pg.Pool, tokens: TokenService) {
     refreshTokenId: _id,
     ...result
   }: AuthResult & { refreshTokenId: string }) => result;
+
+  /**
+   * BR-10: a company account (platform role NONE, signs in only through its company) may sign in
+   * only while at least one of its companies is ACTIVE. Customers and Super Admins are not
+   * affected. Returns the blocking company's status, or null when sign-in is allowed.
+   */
+  async function companyBlock(
+    db: pg.PoolClient | pg.Pool,
+    userId: string,
+    platformRole: string,
+  ): Promise<{ status: string; reason: string | null } | null> {
+    if (platformRole !== 'NONE') return null;
+    const { rows } = await db.query<{ status: string; status_reason: string | null }>(
+      `SELECT c.status, c.status_reason
+       FROM company_members m JOIN companies c ON c.id = m.company_id
+       WHERE m.user_id = $1 AND m.status = 'ACTIVE'
+       ORDER BY m.created_at`,
+      [userId],
+    );
+    if (rows.length === 0 || rows.some((r) => r.status === 'ACTIVE')) return null;
+    return { status: rows[0]!.status, reason: rows[0]!.status_reason };
+  }
 
   async function audit(
     client: pg.PoolClient | pg.Pool,
@@ -190,6 +227,11 @@ export function createAuthService(pool: pg.Pool, tokens: TokenService) {
         );
         throw invalidCredentials();
       }
+      const block = await companyBlock(pool, user.id, user.platform_role);
+      if (block) {
+        await audit(pool, 'auth.login_blocked', { id: user.id, role: user.platform_role }, ctx);
+        throw companyBlocked(block);
+      }
       const client = await pool.connect();
       try {
         await client.query('BEGIN');
@@ -263,6 +305,15 @@ export function createAuthService(pool: pg.Pool, tokens: TokenService) {
           ]);
           await client.query('COMMIT');
           throw sessionExpired();
+        }
+        // A company suspended mid-session cannot keep its session alive by refreshing.
+        const block = await companyBlock(client, row.id, row.platform_role);
+        if (block) {
+          await client.query(`UPDATE refresh_tokens SET revoked_at = now() WHERE id = $1`, [
+            row.token_id,
+          ]);
+          await client.query('COMMIT');
+          throw companyBlocked(block);
         }
 
         const next = await issueTokens(client, row, row.family_id);
