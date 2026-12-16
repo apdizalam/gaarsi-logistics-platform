@@ -17,13 +17,23 @@ class AuthRepository {
     ),
   );
 
-  Future<AuthTokens> register(String fullName, String phone, String password) =>
-      _tokens(
-        () => _dio.post<Map<String, dynamic>>(
-          '/api/v1/auth/register',
-          data: {'fullName': fullName, 'phone': phone, 'password': password},
-        ),
-      );
+  /// [language] ('so' or 'en') becomes the account's preferred language.
+  Future<AuthTokens> register(
+    String fullName,
+    String phone,
+    String password, {
+    String? language,
+  }) => _tokens(
+    () => _dio.post<Map<String, dynamic>>(
+      '/api/v1/auth/register',
+      data: {
+        'fullName': fullName,
+        'phone': phone,
+        'password': password,
+        'preferredLanguage': ?language,
+      },
+    ),
+  );
 
   Future<AuthTokens> refresh(String refreshToken) => _tokens(
     () => _dio.post<Map<String, dynamic>>(

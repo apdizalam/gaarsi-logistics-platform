@@ -6,6 +6,7 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gaarsi/core/design/design_system.dart';
+import 'package:gaarsi/core/l10n/l10n.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -45,6 +46,9 @@ void main() {
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
       MaterialApp(
+        locale: const Locale('en'),
+        supportedLocales: supportedLocales,
+        localizationsDelegates: localizationsDelegates,
         debugShowCheckedModeBanner: false,
         theme: AppTheme.light,
         home: Scaffold(

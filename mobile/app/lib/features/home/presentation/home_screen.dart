@@ -5,6 +5,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/config/env.dart';
 import '../../../core/design/design_system.dart';
+import '../../../core/l10n/l10n.dart';
+import '../../../core/l10n/language_switch.dart';
 import '../../../core/router/routes.dart';
 import '../../health/data/health_repository.dart';
 
@@ -14,6 +16,7 @@ class HomeScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
     return Scaffold(
       body: ListView(
         padding: EdgeInsets.zero,
@@ -33,7 +36,7 @@ class HomeScreen extends ConsumerWidget {
                   const GaarsiWordmark(onDark: true, size: 32),
                   const SizedBox(height: GaarsiSpacing.sm),
                   Text(
-                    'Smart Deliveries. Real-Time Tracking.',
+                    l10n.tagline,
                     style: GaarsiTypography.h4.copyWith(
                       color: GaarsiColors.white,
                     ),
@@ -49,23 +52,25 @@ class HomeScreen extends ConsumerWidget {
               children: [
                 GaarsiButton(
                   key: const Key('welcome-login'),
-                  label: 'Log in',
+                  label: l10n.welcomeLogin,
                   onPressed: () => context.go(Routes.login),
                 ),
                 const SizedBox(height: GaarsiSpacing.sm),
                 GaarsiButton(
                   key: const Key('welcome-register'),
-                  label: 'Create a customer account',
+                  label: l10n.welcomeRegister,
                   variant: GaarsiButtonVariant.secondary,
                   onPressed: () => context.go(Routes.register),
                 ),
                 const SizedBox(height: GaarsiSpacing.lg),
                 Text(
-                  'Drivers: log in with the account your company gave you.',
+                  l10n.welcomeDriverHint,
                   style: GaarsiTypography.bodyMedium.copyWith(
                     color: GaarsiColors.slate600,
                   ),
                 ),
+                const SizedBox(height: GaarsiSpacing.xl),
+                const LanguageSwitch(),
                 const SizedBox(height: GaarsiSpacing.xl),
                 const _BackendStatusCard(),
               ],
@@ -83,12 +88,13 @@ class _BackendStatusCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final health = ref.watch(apiHealthProvider);
+    final l10n = context.l10n;
 
     return GaarsiCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Backend connection', style: GaarsiTypography.h4),
+          Text(l10n.backendTitle, style: GaarsiTypography.h4),
           const SizedBox(height: GaarsiSpacing.xs),
           Text(
             Env.apiBaseUrl,
@@ -98,32 +104,32 @@ class _BackendStatusCard extends ConsumerWidget {
           ),
           const SizedBox(height: GaarsiSpacing.lg),
           health.when(
-            loading: () => const Row(
+            loading: () => Row(
               children: [
                 SizedBox.square(
                   dimension: GaarsiSizes.iconMedium,
                   child: CircularProgressIndicator(strokeWidth: 2),
                 ),
                 SizedBox(width: GaarsiSpacing.md),
-                Text('Checking...'),
+                Text(l10n.backendChecking),
               ],
             ),
             data: (h) => _StatusRow(
               icon: h.isOk ? LucideIcons.circleCheck : LucideIcons.circleAlert,
               color: h.isOk ? GaarsiColors.successText : GaarsiColors.errorText,
               label: h.isOk
-                  ? 'Connected - API v${h.version}'
-                  : 'API reported "${h.status}"',
+                  ? l10n.backendConnected(h.version)
+                  : l10n.backendReported(h.status),
             ),
-            error: (_, _) => const _StatusRow(
+            error: (_, _) => _StatusRow(
               icon: LucideIcons.cloudOff,
               color: GaarsiColors.errorText,
-              label: 'Backend not reachable',
+              label: l10n.backendUnreachable,
             ),
           ),
           const SizedBox(height: GaarsiSpacing.lg),
           GaarsiButton(
-            label: 'Check again',
+            label: l10n.checkAgain,
             icon: LucideIcons.refreshCw,
             variant: GaarsiButtonVariant.secondary,
             onPressed: health.isLoading

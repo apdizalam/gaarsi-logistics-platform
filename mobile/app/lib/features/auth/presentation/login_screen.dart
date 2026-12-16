@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/router/routes.dart';
 import '../../../core/design/design_system.dart';
+import '../../../core/l10n/l10n.dart';
 import '../application/auth_controller.dart';
 import 'widgets/auth_form.dart';
 
@@ -40,7 +41,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           .read(authControllerProvider.notifier)
           .signIn(_phone.text.trim(), _password.text);
     } catch (e) {
-      if (mounted) setState(() => _error = messageFor(e));
+      if (mounted) setState(() => _error = messageFor(context.l10n, e));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -48,9 +49,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return AuthFormScaffold(
-      title: 'Log in',
-      subtitle: 'Customers and drivers use the same login.',
+      title: l10n.loginTitle,
+      subtitle: l10n.loginSubtitle,
       children: [
         Form(
           key: _form,
@@ -61,30 +63,30 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 key: const Key('login-phone'),
                 controller: _phone,
                 keyboardType: TextInputType.phone,
-                label: 'Phone number',
-                validator: requireText,
+                label: l10n.phoneLabel,
+                validator: requireText(l10n),
               ),
               const SizedBox(height: GaarsiSpacing.lg),
               GaarsiTextField(
                 key: const Key('login-password'),
                 controller: _password,
                 password: true,
-                label: 'Password',
-                validator: requireText,
+                label: l10n.passwordLabel,
+                validator: requireText(l10n),
                 onSubmitted: (_) => _submit(),
               ),
               const SizedBox(height: GaarsiSpacing.xl),
               FormErrorText(_error),
               GaarsiButton(
                 key: const Key('login-submit'),
-                label: 'Log in',
+                label: l10n.loginSubmit,
                 loading: _busy,
                 onPressed: _submit,
               ),
               const SizedBox(height: GaarsiSpacing.sm),
               TextButton(
                 onPressed: () => context.go(Routes.register),
-                child: const Text('New customer? Create an account'),
+                child: Text(l10n.loginToRegister),
               ),
             ],
           ),

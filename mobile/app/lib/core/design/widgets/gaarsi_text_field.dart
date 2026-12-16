@@ -1,6 +1,7 @@
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../l10n/l10n.dart';
 import '../tokens.dart';
 
 /// A labelled text field with helper and error text. Password fields get a show/hide button.
@@ -64,7 +65,9 @@ class _GaarsiTextFieldState extends State<GaarsiTextField> {
             : Icon(widget.prefixIcon, size: GaarsiSizes.iconMedium),
         suffixIcon: widget.password
             ? IconButton(
-                tooltip: _hidden ? 'Show password' : 'Hide password',
+                tooltip: _hidden
+                    ? context.l10n.showPassword
+                    : context.l10n.hidePassword,
                 icon: Icon(
                   _hidden ? LucideIcons.eye : LucideIcons.eyeOff,
                   size: GaarsiSizes.iconMedium,

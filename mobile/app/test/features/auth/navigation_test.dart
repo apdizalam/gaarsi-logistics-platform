@@ -156,16 +156,20 @@ void main() {
     }
   });
 
-  testWidgets('wrong password shows the server message and stays signed out', (
-    tester,
-  ) async {
-    final store = MemoryTokenStore();
-    await launch(tester, backend(), store);
-    await logIn(tester, '+252634000001', 'wrong password');
-    expect(find.text('Phone number or password is incorrect'), findsOneWidget);
-    expect(customerShell, findsNothing);
-    expect(store.token, isNull);
-  });
+  testWidgets(
+    'wrong password shows a translated message and stays signed out',
+    (tester) async {
+      final store = MemoryTokenStore();
+      await launch(tester, backend(), store);
+      await logIn(tester, '+252634000001', 'wrong password');
+      expect(
+        find.text('Phone number or password is incorrect.'),
+        findsOneWidget,
+      );
+      expect(customerShell, findsNothing);
+      expect(store.token, isNull);
+    },
+  );
 
   testWidgets('a saved session reopens the right shell', (tester) async {
     await launch(tester, backend(), MemoryTokenStore('refresh:u-driver'));

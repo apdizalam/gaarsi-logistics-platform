@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/misc.dart';
+import 'package:gaarsi/core/l10n/locale_controller.dart';
 import 'package:gaarsi/features/auth/data/auth_repository.dart';
 import 'package:gaarsi/features/auth/data/token_store.dart';
 import 'package:gaarsi/features/auth/domain/auth_models.dart';
@@ -75,6 +76,9 @@ class MemoryTokenStore implements TokenStore {
 class FakeAuthRepository implements AuthRepository {
   FakeAuthRepository(this.accounts, {this.revoked = const {}});
 
+  /// The language sent with the last registration.
+  String? registeredLanguage;
+
   /// phone -> (password, user)
   final Map<String, (String, AppUser)> accounts;
   final Set<String> revoked;
@@ -105,8 +109,10 @@ class FakeAuthRepository implements AuthRepository {
   Future<AuthTokens> register(
     String fullName,
     String phone,
-    String password,
-  ) async {
+    String password, {
+    String? language,
+  }) async {
+    registeredLanguage = language;
     final user = AppUser(
       id: 'u-new',
       fullName: fullName,
@@ -168,11 +174,28 @@ class FakeAuthRepository implements AuthRepository {
   Future<void> logout(String refreshToken) async => loggedOut.add(refreshToken);
 }
 
-List<Override> appOverrides(FakeAuthRepository repo, MemoryTokenStore store) =>
-    [
-      authRepositoryProvider.overrideWithValue(repo),
-      tokenStoreProvider.overrideWithValue(store),
-      apiHealthProvider.overrideWith(
-        (ref) async => const HealthStatus(status: 'ok', version: '0.1.0'),
-      ),
-    ];
+/// The language choice kept in memory instead of device preferences.
+class MemoryLocaleStore implements LocaleStore {
+  MemoryLocaleStore([this.saved]);
+
+  String? saved;
+
+  @override
+  Future<String?> read() async => saved;
+
+  @override
+  Future<void> write(String languageCode) async => saved = languageCode;
+}
+
+List<Override> appOverrides(
+  FakeAuthRepository repo,
+  MemoryTokenStore store, {
+  MemoryLocaleStore? language,
+}) => [
+  authRepositoryProvider.overrideWithValue(repo),
+  tokenStoreProvider.overrideWithValue(store),
+  localeStoreProvider.overrideWithValue(language ?? MemoryLocaleStore()),
+  apiHealthProvider.overrideWith(
+    (ref) async => const HealthStatus(status: 'ok', version: '0.1.0'),
+  ),
+];
