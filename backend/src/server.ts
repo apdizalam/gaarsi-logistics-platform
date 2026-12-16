@@ -6,6 +6,7 @@ import { createDatabaseHealthCheck } from './db/health.js';
 import { createAuthService } from './modules/auth/auth.service.js';
 import { createCompanyService } from './modules/company/company.service.js';
 import { createDriversService } from './modules/company/drivers.service.js';
+import { createOnboardingService } from './modules/onboarding/onboarding.service.js';
 import { createTokenService } from './modules/auth/tokens.js';
 import { createPool } from './db/pool.js';
 import { logger } from './utils/logger.js';
@@ -51,6 +52,7 @@ const app = createApp({
   auth: pool ? createAuthService(pool, tokens) : undefined,
   company: pool ? createCompanyService(pool) : undefined,
   drivers: pool ? createDriversService(pool) : undefined,
+  onboarding: pool ? createOnboardingService(pool) : undefined,
 });
 
 const server = app.listen(port, () => {
