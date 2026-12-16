@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/design/design_system.dart';
 import '../application/auth_controller.dart';
 import 'widgets/auth_form.dart';
 
@@ -16,10 +17,11 @@ class AccountNotSupportedScreen extends ConsumerWidget {
           'This app is for customers and drivers. Company and platform '
           'accounts sign in to the GAARSI web dashboard instead.',
       children: [
-        FilledButton(
+        GaarsiButton(
           key: const Key('not-supported-logout'),
+          label: 'Log out',
+          variant: GaarsiButtonVariant.secondary,
           onPressed: () => ref.read(authControllerProvider.notifier).signOut(),
-          child: const Text('Log out'),
         ),
       ],
     );
