@@ -8,6 +8,7 @@ import pg from 'pg';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createApp } from '../src/app.js';
+import { GENEROUS_LIMITS } from './helpers.js';
 import { migrate } from '../src/db/migrate.js';
 import { createPool } from '../src/db/pool.js';
 import { createAuthService } from '../src/modules/auth/auth.service.js';
@@ -34,7 +35,8 @@ describe.skipIf(!url)('auth: customer registration and login (integration)', () 
   beforeAll(async () => {
     await migrate(url!, 'up');
     pool = createPool(url!);
-    app = createApp({ auth: createAuthService(pool, tokens) });
+    // Many requests come from one test IP; rate limits are tested in rate-limit.test.ts.
+    app = createApp({ auth: createAuthService(pool, tokens), rateLimits: GENEROUS_LIMITS });
   });
   afterAll(async () => {
     await pool?.end();
