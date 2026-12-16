@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/design/design_system.dart';
+import '../../../core/l10n/l10n.dart';
 import '../application/auth_controller.dart';
 import 'widgets/auth_form.dart';
 
@@ -41,7 +42,7 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
           .read(authControllerProvider.notifier)
           .changePassword(_current.text, _next.text);
     } catch (e) {
-      if (mounted) setState(() => _error = messageFor(e));
+      if (mounted) setState(() => _error = messageFor(context.l10n, e));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -49,11 +50,10 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return AuthFormScaffold(
-      title: 'Set your own password',
-      subtitle:
-          'You signed in with a temporary password from your company. '
-          'Choose a new one to continue.',
+      title: l10n.changeTitle,
+      subtitle: l10n.changeSubtitle,
       children: [
         Form(
           key: _form,
@@ -64,38 +64,38 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
                 key: const Key('change-current'),
                 controller: _current,
                 password: true,
-                label: 'Temporary password',
-                validator: requireText,
+                label: l10n.currentTempLabel,
+                validator: requireText(l10n),
               ),
               const SizedBox(height: GaarsiSpacing.lg),
               GaarsiTextField(
                 key: const Key('change-new'),
                 controller: _next,
                 password: true,
-                label: 'New password',
-                validator: requirePassword,
+                label: l10n.newPasswordLabel,
+                validator: requirePassword(l10n),
               ),
               const SizedBox(height: GaarsiSpacing.lg),
               GaarsiTextField(
                 key: const Key('change-confirm'),
                 controller: _confirm,
                 password: true,
-                label: 'Repeat new password',
+                label: l10n.repeatPasswordLabel,
                 validator: (v) =>
-                    v == _next.text ? null : 'Passwords do not match',
+                    v == _next.text ? null : l10n.passwordsDontMatch,
               ),
               const SizedBox(height: GaarsiSpacing.xl),
               FormErrorText(_error),
               GaarsiButton(
                 key: const Key('change-submit'),
-                label: 'Save and continue',
+                label: l10n.changeSubmit,
                 loading: _busy,
                 onPressed: _submit,
               ),
               TextButton(
                 onPressed: () =>
                     ref.read(authControllerProvider.notifier).signOut(),
-                child: const Text('Log out'),
+                child: Text(l10n.logOut),
               ),
             ],
           ),

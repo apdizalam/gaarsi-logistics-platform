@@ -3,6 +3,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/design/design_system.dart';
+import '../../../core/l10n/l10n.dart';
+import '../../../core/l10n/language_switch.dart';
 import '../../auth/application/auth_controller.dart';
 import '../../auth/presentation/widgets/profile_panel.dart';
 
@@ -19,6 +21,7 @@ class _DriverShellState extends ConsumerState<DriverShell> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final auth = ref.watch(authControllerProvider);
     final companies = auth is SignedIn
         ? auth.user.memberships
@@ -27,26 +30,27 @@ class _DriverShellState extends ConsumerState<DriverShell> {
               .join(', ')
         : '';
     final body = switch (_tab) {
-      0 => const ComingSoon(
-        'Go online and receive delivery assignments here (coming soon).',
-      ),
+      0 => ComingSoon(l10n.driverSoon),
       _ => ProfilePanel(
         extra: [
           const SizedBox(height: GaarsiSpacing.lg),
-          Text('Driver for $companies'),
+          Text(l10n.driverFor(companies)),
         ],
       ),
     };
     return Scaffold(
       key: const Key('driver-shell'),
-      appBar: AppBar(title: const Text('GAARSI Driver')),
+      appBar: AppBar(
+        title: Text(l10n.driverAppBar),
+        actions: const [LanguageMenuButton()],
+      ),
       body: body,
       bottomNavigationBar: GaarsiBottomNav(
         selectedIndex: _tab,
         onSelected: (i) => setState(() => _tab = i),
-        items: const [
-          GaarsiNavItem(icon: LucideIcons.truck, label: 'Assignments'),
-          GaarsiNavItem(icon: LucideIcons.user, label: 'Profile'),
+        items: [
+          GaarsiNavItem(icon: LucideIcons.truck, label: l10n.navAssignments),
+          GaarsiNavItem(icon: LucideIcons.user, label: l10n.navProfile),
         ],
       ),
     );

@@ -59,8 +59,14 @@ class AuthController extends Notifier<AuthState> {
   Future<void> signIn(String phone, String password) async =>
       _start(await _repo.login(phone, password));
 
-  Future<void> register(String fullName, String phone, String password) async =>
-      _start(await _repo.register(fullName, phone, password));
+  Future<void> register(
+    String fullName,
+    String phone,
+    String password, {
+    String? language,
+  }) async => _start(
+    await _repo.register(fullName, phone, password, language: language),
+  );
 
   Future<void> changePassword(
     String currentPassword,

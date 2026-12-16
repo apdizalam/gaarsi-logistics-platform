@@ -1,11 +1,15 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gaarsi/core/design/design_system.dart';
+import 'package:gaarsi/core/l10n/l10n.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'component_sheet.dart';
 
 Widget host(Widget child, {Widget? bottom}) => MaterialApp(
+  locale: const Locale('en'),
+  supportedLocales: supportedLocales,
+  localizationsDelegates: localizationsDelegates,
   theme: AppTheme.light,
   home: Scaffold(
     body: Center(
@@ -160,13 +164,14 @@ void main() {
 
   group('StatusPill', () {
     testWidgets('shows the word and icon for every status', (tester) async {
+      final en = lookupAppLocalizations(const Locale('en'));
       for (final status in DeliveryStatus.values) {
         await tester.pumpWidget(host(StatusPill(status)));
-        expect(find.text(status.label), findsOneWidget);
+        expect(find.text(status.label(en)), findsOneWidget);
         expect(find.byIcon(StatusPillStyle.of(status).icon), findsOneWidget);
         expect(
           tester.getSemantics(find.byType(StatusPill)),
-          matchesSemantics(label: 'Status: ${status.label}'),
+          matchesSemantics(label: 'Status: ${status.label(en)}'),
         );
       }
     });

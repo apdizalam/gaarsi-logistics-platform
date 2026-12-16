@@ -1,26 +1,38 @@
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../l10n/l10n.dart';
 import '../tokens.dart';
 import '../typography.dart';
 
 /// Delivery lifecycle (BR-01): PENDING → ASSIGNED → ACCEPTED → PICKED_UP → IN_TRANSIT →
 /// DELIVERED, with side exits CANCELLED and FAILED.
 enum DeliveryStatus {
-  pending('PENDING', 'Pending'),
-  assigned('ASSIGNED', 'Assigned'),
-  accepted('ACCEPTED', 'Accepted'),
-  pickedUp('PICKED_UP', 'Picked up'),
-  inTransit('IN_TRANSIT', 'In transit'),
-  delivered('DELIVERED', 'Delivered'),
-  failed('FAILED', 'Failed'),
-  cancelled('CANCELLED', 'Cancelled');
+  pending('PENDING'),
+  assigned('ASSIGNED'),
+  accepted('ACCEPTED'),
+  pickedUp('PICKED_UP'),
+  inTransit('IN_TRANSIT'),
+  delivered('DELIVERED'),
+  failed('FAILED'),
+  cancelled('CANCELLED');
 
-  const DeliveryStatus(this.apiValue, this.label);
+  const DeliveryStatus(this.apiValue);
 
   /// The value the API uses.
   final String apiValue;
-  final String label;
+
+  /// The status in the user's language.
+  String label(AppLocalizations l10n) => switch (this) {
+    pending => l10n.statusPending,
+    assigned => l10n.statusAssigned,
+    accepted => l10n.statusAccepted,
+    pickedUp => l10n.statusPickedUp,
+    inTransit => l10n.statusInTransit,
+    delivered => l10n.statusDelivered,
+    failed => l10n.statusFailed,
+    cancelled => l10n.statusCancelled,
+  };
 
   static DeliveryStatus fromApi(String value) =>
       values.firstWhere((s) => s.apiValue == value);
@@ -88,8 +100,10 @@ class StatusPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final style = StatusPillStyle.of(status);
+    final l10n = context.l10n;
+    final label = status.label(l10n);
     return Semantics(
-      label: 'Status: ${status.label}',
+      label: l10n.statusLabel(label),
       excludeSemantics: true,
       child: DecoratedBox(
         decoration: BoxDecoration(
@@ -111,7 +125,7 @@ class StatusPill extends StatelessWidget {
               ),
               const SizedBox(width: GaarsiSpacing.xs),
               Text(
-                status.label,
+                label,
                 style: GaarsiTypography.caption.copyWith(
                   color: style.foreground,
                   fontWeight: FontWeight.w600,

@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/design/design_system.dart';
+import '../../../../core/l10n/l10n.dart';
+import '../../../../core/l10n/language_switch.dart';
 import '../../domain/auth_models.dart';
 
 /// Shared layout for the sign-in, register and change-password screens.
@@ -20,7 +22,10 @@ class AuthFormScaffold extends StatelessWidget {
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     return Scaffold(
-      appBar: AppBar(title: const Text('GAARSI')),
+      appBar: AppBar(
+        title: Text(context.l10n.appTitle),
+        actions: const [LanguageMenuButton()],
+      ),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(GaarsiSpacing.xl),
@@ -64,13 +69,27 @@ class FormErrorText extends StatelessWidget {
   }
 }
 
-/// Turns any failure into a sentence for the user.
-String messageFor(Object error) => error is ApiException
-    ? error.message
-    : 'Something went wrong. Please try again.';
+/// Turns any failure into a sentence for the user, in their language.
+///
+/// The API's own messages are English only, so known error codes are translated here and
+/// anything else gets a general message.
+String messageFor(AppLocalizations l10n, Object error) {
+  if (error is! ApiException) return l10n.errorGeneric;
+  return switch (error.code) {
+    'NETWORK' => l10n.errorNetwork,
+    'INVALID_CREDENTIALS' => l10n.errorInvalidCredentials,
+    'PHONE_IN_USE' => l10n.errorPhoneInUse,
+    'RATE_LIMITED' => l10n.errorRateLimited,
+    'VALIDATION_ERROR' => l10n.errorValidation,
+    'COMPANY_SUSPENDED' => l10n.errorCompanyInactive,
+    'UNAUTHENTICATED' => l10n.errorSessionEnded,
+    'FORBIDDEN' => l10n.errorForbidden,
+    _ => l10n.errorGeneric,
+  };
+}
 
-String? requirePassword(String? value) =>
-    (value ?? '').length < 8 ? 'At least 8 characters' : null;
+FormFieldValidator<String> requirePassword(AppLocalizations l10n) =>
+    (value) => (value ?? '').length < 8 ? l10n.passwordTooShort : null;
 
-String? requireText(String? value) =>
-    (value ?? '').trim().isEmpty ? 'Required' : null;
+FormFieldValidator<String> requireText(AppLocalizations l10n) =>
+    (value) => (value ?? '').trim().isEmpty ? l10n.required : null;

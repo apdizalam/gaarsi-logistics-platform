@@ -1,0 +1,296 @@
+{
+  "@@locale": "en",
+  "appTitle": "GAARSI",
+  "@appTitle": {
+    "description": "Brand name, not translated"
+  },
+  "tagline": "Smart Deliveries. Real-Time Tracking.",
+  "@tagline": {
+    "description": "Brand tagline"
+  },
+  "languageLabel": "Language",
+  "@languageLabel": {
+    "description": "Label of the language switch"
+  },
+  "languageSomali": "Soomaali",
+  "@languageSomali": {
+    "description": "Somali, written in Somali in both languages"
+  },
+  "languageEnglish": "English",
+  "@languageEnglish": {
+    "description": "English, written in English in both languages"
+  },
+  "welcomeLogin": "Log in",
+  "@welcomeLogin": {
+    "description": "Welcome: main button"
+  },
+  "welcomeRegister": "Create a customer account",
+  "@welcomeRegister": {
+    "description": "Welcome: second button"
+  },
+  "welcomeDriverHint": "Drivers: log in with the account your company gave you.",
+  "@welcomeDriverHint": {
+    "description": "Welcome: hint for drivers"
+  },
+  "backendTitle": "Backend connection",
+  "@backendTitle": {
+    "description": "Welcome: connection card title"
+  },
+  "backendChecking": "Checking...",
+  "@backendChecking": {
+    "description": "Connection check running"
+  },
+  "backendConnected": "Connected - API v{version}",
+  "@backendConnected": {
+    "description": "Connection OK",
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "backendReported": "API reported \"{status}\"",
+  "@backendReported": {
+    "description": "API answered with a non-ok status",
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "backendUnreachable": "Backend not reachable",
+  "@backendUnreachable": {
+    "description": "Connection failed"
+  },
+  "checkAgain": "Check again",
+  "@checkAgain": {
+    "description": "Retry the connection check"
+  },
+  "loginTitle": "Log in",
+  "@loginTitle": {
+    "description": "Login screen title"
+  },
+  "loginSubtitle": "Customers and drivers use the same login.",
+  "@loginSubtitle": {
+    "description": "Login screen subtitle"
+  },
+  "phoneLabel": "Phone number",
+  "@phoneLabel": {
+    "description": "Phone field"
+  },
+  "passwordLabel": "Password",
+  "@passwordLabel": {
+    "description": "Password field"
+  },
+  "loginSubmit": "Log in",
+  "@loginSubmit": {
+    "description": "Login button"
+  },
+  "loginToRegister": "New customer? Create an account",
+  "@loginToRegister": {
+    "description": "Link to registration"
+  },
+  "registerTitle": "Create your account",
+  "@registerTitle": {
+    "description": "Register screen title"
+  },
+  "registerSubtitle": "Driver? Your company creates your account; use Log in.",
+  "@registerSubtitle": {
+    "description": "Register screen subtitle"
+  },
+  "fullNameLabel": "Full name",
+  "@fullNameLabel": {
+    "description": "Full name field"
+  },
+  "registerSubmit": "Create account",
+  "@registerSubmit": {
+    "description": "Register button"
+  },
+  "registerToLogin": "Already have an account? Log in",
+  "@registerToLogin": {
+    "description": "Link to login"
+  },
+  "changeTitle": "Set your own password",
+  "@changeTitle": {
+    "description": "Change-password screen title"
+  },
+  "changeSubtitle": "You signed in with a temporary password from your company. Choose a new one to continue.",
+  "@changeSubtitle": {
+    "description": "Change-password screen subtitle"
+  },
+  "currentTempLabel": "Temporary password",
+  "@currentTempLabel": {
+    "description": "Current (temporary) password field"
+  },
+  "newPasswordLabel": "New password",
+  "@newPasswordLabel": {
+    "description": "New password field"
+  },
+  "repeatPasswordLabel": "Repeat new password",
+  "@repeatPasswordLabel": {
+    "description": "Repeat password field"
+  },
+  "passwordsDontMatch": "Passwords do not match",
+  "@passwordsDontMatch": {
+    "description": "Validation: the two new passwords differ"
+  },
+  "changeSubmit": "Save and continue",
+  "@changeSubmit": {
+    "description": "Change-password button"
+  },
+  "logOut": "Log out",
+  "@logOut": {
+    "description": "Log-out button"
+  },
+  "notSupportedTitle": "Use the GAARSI web dashboard",
+  "@notSupportedTitle": {
+    "description": "Title for company and platform accounts"
+  },
+  "notSupportedBody": "This app is for customers and drivers. Company and platform accounts sign in to the GAARSI web dashboard instead.",
+  "@notSupportedBody": {
+    "description": "Explanation for company and platform accounts"
+  },
+  "required": "Required",
+  "@required": {
+    "description": "Validation: empty field"
+  },
+  "passwordTooShort": "At least 8 characters",
+  "@passwordTooShort": {
+    "description": "Validation: password length"
+  },
+  "showPassword": "Show password",
+  "@showPassword": {
+    "description": "Tooltip of the eye button"
+  },
+  "hidePassword": "Hide password",
+  "@hidePassword": {
+    "description": "Tooltip of the eye button"
+  },
+  "inProgress": "{label}, in progress",
+  "@inProgress": {
+    "description": "Screen-reader label of a busy button",
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "errorGeneric": "Something went wrong. Please try again.",
+  "@errorGeneric": {
+    "description": "Unknown error"
+  },
+  "errorNetwork": "Could not reach GAARSI. Check your connection and try again.",
+  "@errorNetwork": {
+    "description": "No connection"
+  },
+  "errorInvalidCredentials": "Phone number or password is incorrect.",
+  "@errorInvalidCredentials": {
+    "description": "Wrong login"
+  },
+  "errorPhoneInUse": "This phone number already has an account. Log in instead.",
+  "@errorPhoneInUse": {
+    "description": "Registration with a used phone number"
+  },
+  "errorRateLimited": "Too many attempts. Wait a few minutes and try again.",
+  "@errorRateLimited": {
+    "description": "Rate limited"
+  },
+  "errorValidation": "Some details are not valid. Check them and try again.",
+  "@errorValidation": {
+    "description": "Server rejected the input"
+  },
+  "errorCompanyInactive": "Your company account is not active yet. Contact your company.",
+  "@errorCompanyInactive": {
+    "description": "Company pending or suspended"
+  },
+  "errorSessionEnded": "Your session has ended. Please log in again.",
+  "@errorSessionEnded": {
+    "description": "Session expired or revoked"
+  },
+  "errorForbidden": "You do not have access to this.",
+  "@errorForbidden": {
+    "description": "Forbidden"
+  },
+  "navHome": "Home",
+  "@navHome": {
+    "description": "Customer tab"
+  },
+  "navDeliveries": "Deliveries",
+  "@navDeliveries": {
+    "description": "Customer tab"
+  },
+  "navProfile": "Profile",
+  "@navProfile": {
+    "description": "Profile tab"
+  },
+  "navAssignments": "Assignments",
+  "@navAssignments": {
+    "description": "Driver tab"
+  },
+  "customerHomeSoon": "Create and track deliveries here (coming soon).",
+  "@customerHomeSoon": {
+    "description": "Placeholder"
+  },
+  "customerHistorySoon": "Your delivery history will appear here.",
+  "@customerHistorySoon": {
+    "description": "Placeholder"
+  },
+  "driverSoon": "Go online and receive delivery assignments here (coming soon).",
+  "@driverSoon": {
+    "description": "Placeholder"
+  },
+  "driverFor": "Driver for {companies}",
+  "@driverFor": {
+    "description": "Company (or companies) the driver works for",
+    "placeholders": {
+      "companies": {
+        "type": "String"
+      }
+    }
+  },
+  "statusLabel": "Status: {status}",
+  "@statusLabel": {
+    "description": "Screen-reader label of a status pill",
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "statusPending": "Pending",
+  "@statusPending": {
+    "description": "Delivery status"
+  },
+  "statusAssigned": "Assigned",
+  "@statusAssigned": {
+    "description": "Delivery status"
+  },
+  "statusAccepted": "Accepted",
+  "@statusAccepted": {
+    "description": "Delivery status"
+  },
+  "statusPickedUp": "Picked up",
+  "@statusPickedUp": {
+    "description": "Delivery status"
+  },
+  "statusInTransit": "In transit",
+  "@statusInTransit": {
+    "description": "Delivery status"
+  },
+  "statusDelivered": "Delivered",
+  "@statusDelivered": {
+    "description": "Delivery status"
+  },
+  "statusFailed": "Failed",
+  "@statusFailed": {
+    "description": "Delivery status"
+  },
+  "statusCancelled": "Cancelled",
+  "@statusCancelled": {
+    "description": "Delivery status"
+  },
+  "driverAppBar": "GAARSI Driver",
+  "@driverAppBar": {
+    "description": "App bar title of the driver shell"
+  }
+}

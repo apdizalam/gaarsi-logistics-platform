@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../l10n/l10n.dart';
 import '../tokens.dart';
 import '../typography.dart';
 
@@ -69,7 +70,7 @@ class GaarsiButton extends StatelessWidget {
     return Semantics(
       button: true,
       enabled: action != null,
-      label: loading ? '$label, in progress' : null,
+      label: loading ? context.l10n.inProgress(label) : null,
       child: expand ? SizedBox(width: double.infinity, child: button) : button,
     );
   }

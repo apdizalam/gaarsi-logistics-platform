@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/router/routes.dart';
 import '../../../core/design/design_system.dart';
+import '../../../core/l10n/l10n.dart';
 import '../application/auth_controller.dart';
 import 'widgets/auth_form.dart';
 
@@ -40,9 +41,14 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     try {
       await ref
           .read(authControllerProvider.notifier)
-          .register(_name.text.trim(), _phone.text.trim(), _password.text);
+          .register(
+            _name.text.trim(),
+            _phone.text.trim(),
+            _password.text,
+            language: Localizations.localeOf(context).languageCode,
+          );
     } catch (e) {
-      if (mounted) setState(() => _error = messageFor(e));
+      if (mounted) setState(() => _error = messageFor(context.l10n, e));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -50,9 +56,10 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return AuthFormScaffold(
-      title: 'Create your account',
-      subtitle: 'Driver? Your company creates your account; use Log in.',
+      title: l10n.registerTitle,
+      subtitle: l10n.registerSubtitle,
       children: [
         Form(
           key: _form,
@@ -62,37 +69,37 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
               GaarsiTextField(
                 key: const Key('register-name'),
                 controller: _name,
-                label: 'Full name',
-                validator: requireText,
+                label: l10n.fullNameLabel,
+                validator: requireText(l10n),
               ),
               const SizedBox(height: GaarsiSpacing.lg),
               GaarsiTextField(
                 key: const Key('register-phone'),
                 controller: _phone,
                 keyboardType: TextInputType.phone,
-                label: 'Phone number',
-                validator: requireText,
+                label: l10n.phoneLabel,
+                validator: requireText(l10n),
               ),
               const SizedBox(height: GaarsiSpacing.lg),
               GaarsiTextField(
                 key: const Key('register-password'),
                 controller: _password,
                 password: true,
-                label: 'Password',
-                validator: requirePassword,
+                label: l10n.passwordLabel,
+                validator: requirePassword(l10n),
               ),
               const SizedBox(height: GaarsiSpacing.xl),
               FormErrorText(_error),
               GaarsiButton(
                 key: const Key('register-submit'),
-                label: 'Create account',
+                label: l10n.registerSubmit,
                 loading: _busy,
                 onPressed: _submit,
               ),
               const SizedBox(height: GaarsiSpacing.sm),
               TextButton(
                 onPressed: () => context.go(Routes.login),
-                child: const Text('Already have an account? Log in'),
+                child: Text(l10n.registerToLogin),
               ),
             ],
           ),
