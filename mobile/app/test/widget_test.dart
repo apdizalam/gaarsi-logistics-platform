@@ -1,6 +1,6 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gaarsi/core/design/design_system.dart';
 import 'package:gaarsi/app.dart';
 import 'package:gaarsi/features/auth/data/token_store.dart';
 import 'package:gaarsi/features/health/data/health_repository.dart';
@@ -44,7 +44,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Backend not reachable'), findsOneWidget);
-      expect(find.widgetWithText(FilledButton, 'Check again'), findsOneWidget);
+      expect(find.widgetWithText(GaarsiButton, 'Check again'), findsOneWidget);
     },
   );
 }

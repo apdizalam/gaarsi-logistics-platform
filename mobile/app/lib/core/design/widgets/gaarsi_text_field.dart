@@ -1,0 +1,78 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../tokens.dart';
+
+/// A labelled text field with helper and error text. Password fields get a show/hide button.
+class GaarsiTextField extends StatefulWidget {
+  const GaarsiTextField({
+    super.key,
+    required this.label,
+    this.controller,
+    this.helperText,
+    this.prefixIcon,
+    this.keyboardType,
+    this.textInputAction,
+    this.password = false,
+    this.validator,
+    this.onSubmitted,
+    this.autofillHints,
+    this.enabled = true,
+  });
+
+  final String label;
+  final TextEditingController? controller;
+  final String? helperText;
+  final IconData? prefixIcon;
+  final TextInputType? keyboardType;
+  final TextInputAction? textInputAction;
+  final bool password;
+  final FormFieldValidator<String>? validator;
+  final ValueChanged<String>? onSubmitted;
+  final Iterable<String>? autofillHints;
+  final bool enabled;
+
+  @override
+  State<GaarsiTextField> createState() => _GaarsiTextFieldState();
+}
+
+class _GaarsiTextFieldState extends State<GaarsiTextField> {
+  bool _hidden = true;
+
+  @override
+  Widget build(BuildContext context) {
+    return TextFormField(
+      controller: widget.controller,
+      enabled: widget.enabled,
+      keyboardType: widget.password
+          ? TextInputType.visiblePassword
+          : widget.keyboardType,
+      textInputAction: widget.textInputAction,
+      obscureText: widget.password && _hidden,
+      autocorrect: !widget.password,
+      enableSuggestions: !widget.password,
+      autofillHints: widget.autofillHints,
+      validator: widget.validator,
+      onFieldSubmitted: widget.onSubmitted,
+      decoration: InputDecoration(
+        labelText: widget.label,
+        helperText: widget.helperText,
+        helperMaxLines: 2,
+        errorMaxLines: 2,
+        prefixIcon: widget.prefixIcon == null
+            ? null
+            : Icon(widget.prefixIcon, size: GaarsiSizes.iconMedium),
+        suffixIcon: widget.password
+            ? IconButton(
+                tooltip: _hidden ? 'Show password' : 'Hide password',
+                icon: Icon(
+                  _hidden ? LucideIcons.eye : LucideIcons.eyeOff,
+                  size: GaarsiSizes.iconMedium,
+                ),
+                onPressed: () => setState(() => _hidden = !_hidden),
+              )
+            : null,
+      ),
+    );
+  }
+}

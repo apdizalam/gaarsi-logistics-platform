@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/router/routes.dart';
+import '../../../core/design/design_system.dart';
 import '../application/auth_controller.dart';
 import 'widgets/auth_form.dart';
 
@@ -58,36 +59,37 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              TextFormField(
+              GaarsiTextField(
                 key: const Key('register-name'),
                 controller: _name,
-                decoration: const InputDecoration(labelText: 'Full name'),
+                label: 'Full name',
                 validator: requireText,
               ),
-              const SizedBox(height: 16),
-              TextFormField(
+              const SizedBox(height: GaarsiSpacing.lg),
+              GaarsiTextField(
                 key: const Key('register-phone'),
                 controller: _phone,
                 keyboardType: TextInputType.phone,
-                decoration: const InputDecoration(labelText: 'Phone number'),
+                label: 'Phone number',
                 validator: requireText,
               ),
-              const SizedBox(height: 16),
-              TextFormField(
+              const SizedBox(height: GaarsiSpacing.lg),
+              GaarsiTextField(
                 key: const Key('register-password'),
                 controller: _password,
-                obscureText: true,
-                decoration: const InputDecoration(labelText: 'Password'),
+                password: true,
+                label: 'Password',
                 validator: requirePassword,
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: GaarsiSpacing.xl),
               FormErrorText(_error),
-              FilledButton(
+              GaarsiButton(
                 key: const Key('register-submit'),
-                onPressed: _busy ? null : _submit,
-                child: Text(_busy ? 'Creating account...' : 'Create account'),
+                label: 'Create account',
+                loading: _busy,
+                onPressed: _submit,
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: GaarsiSpacing.sm),
               TextButton(
                 onPressed: () => context.go(Routes.login),
                 child: const Text('Already have an account? Log in'),

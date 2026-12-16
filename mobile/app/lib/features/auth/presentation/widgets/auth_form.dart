@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../core/theme/gaarsi_colors.dart';
+import '../../../../core/design/design_system.dart';
 import '../../domain/auth_models.dart';
 
 /// Shared layout for the sign-in, register and change-password screens.
@@ -23,17 +23,17 @@ class AuthFormScaffold extends StatelessWidget {
       appBar: AppBar(title: const Text('GAARSI')),
       body: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.all(24),
+          padding: const EdgeInsets.all(GaarsiSpacing.xl),
           children: [
             Text(title, style: text.headlineSmall),
             if (subtitle != null) ...[
-              const SizedBox(height: 8),
+              const SizedBox(height: GaarsiSpacing.sm),
               Text(
                 subtitle!,
                 style: text.bodyMedium?.copyWith(color: GaarsiColors.slate600),
               ),
             ],
-            const SizedBox(height: 24),
+            const SizedBox(height: GaarsiSpacing.xl),
             ...children,
           ],
         ),
@@ -52,11 +52,13 @@ class FormErrorText extends StatelessWidget {
   Widget build(BuildContext context) {
     if (message == null) return const SizedBox.shrink();
     return Padding(
-      padding: const EdgeInsets.only(bottom: 16),
+      padding: const EdgeInsets.only(bottom: GaarsiSpacing.lg),
       child: Text(
         message!,
         key: const Key('form-error'),
-        style: const TextStyle(color: GaarsiColors.error),
+        style: GaarsiTypography.bodySmall.copyWith(
+          color: GaarsiColors.errorText,
+        ),
       ),
     );
   }

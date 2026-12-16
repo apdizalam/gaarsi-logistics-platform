@@ -2,9 +2,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'core/router/app_router.dart';
-import 'core/theme/app_theme.dart';
+import 'core/design/theme.dart';
 
-/// Root widget. One app serves Customer and Driver; role-based shells come in later tasks.
+/// Root widget. One app serves Customer and Driver; each role gets its own shell (core/router).
 class GaarsiApp extends ConsumerWidget {
   const GaarsiApp({super.key});
 

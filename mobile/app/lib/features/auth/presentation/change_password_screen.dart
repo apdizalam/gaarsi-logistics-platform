@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/design/design_system.dart';
 import '../application/auth_controller.dart';
 import 'widgets/auth_form.dart';
 
@@ -59,40 +60,37 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              TextFormField(
+              GaarsiTextField(
                 key: const Key('change-current'),
                 controller: _current,
-                obscureText: true,
-                decoration: const InputDecoration(
-                  labelText: 'Temporary password',
-                ),
+                password: true,
+                label: 'Temporary password',
                 validator: requireText,
               ),
-              const SizedBox(height: 16),
-              TextFormField(
+              const SizedBox(height: GaarsiSpacing.lg),
+              GaarsiTextField(
                 key: const Key('change-new'),
                 controller: _next,
-                obscureText: true,
-                decoration: const InputDecoration(labelText: 'New password'),
+                password: true,
+                label: 'New password',
                 validator: requirePassword,
               ),
-              const SizedBox(height: 16),
-              TextFormField(
+              const SizedBox(height: GaarsiSpacing.lg),
+              GaarsiTextField(
                 key: const Key('change-confirm'),
                 controller: _confirm,
-                obscureText: true,
-                decoration: const InputDecoration(
-                  labelText: 'Repeat new password',
-                ),
+                password: true,
+                label: 'Repeat new password',
                 validator: (v) =>
                     v == _next.text ? null : 'Passwords do not match',
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: GaarsiSpacing.xl),
               FormErrorText(_error),
-              FilledButton(
+              GaarsiButton(
                 key: const Key('change-submit'),
-                onPressed: _busy ? null : _submit,
-                child: Text(_busy ? 'Saving...' : 'Save and continue'),
+                label: 'Save and continue',
+                loading: _busy,
+                onPressed: _submit,
               ),
               TextButton(
                 onPressed: () =>

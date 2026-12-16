@@ -1,4 +1,7 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
+
+import '../../../core/design/design_system.dart';
 
 import '../../auth/presentation/widgets/profile_panel.dart';
 
@@ -24,19 +27,13 @@ class _CustomerShellState extends State<CustomerShell> {
       key: const Key('customer-shell'),
       appBar: AppBar(title: const Text('GAARSI')),
       body: body,
-      bottomNavigationBar: NavigationBar(
+      bottomNavigationBar: GaarsiBottomNav(
         selectedIndex: _tab,
-        onDestinationSelected: (i) => setState(() => _tab = i),
-        destinations: const [
-          NavigationDestination(icon: Icon(Icons.home_outlined), label: 'Home'),
-          NavigationDestination(
-            icon: Icon(Icons.inventory_2_outlined),
-            label: 'Deliveries',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.person_outline),
-            label: 'Profile',
-          ),
+        onSelected: (i) => setState(() => _tab = i),
+        items: const [
+          GaarsiNavItem(icon: LucideIcons.house, label: 'Home'),
+          GaarsiNavItem(icon: LucideIcons.package, label: 'Deliveries'),
+          GaarsiNavItem(icon: LucideIcons.user, label: 'Profile'),
         ],
       ),
     );

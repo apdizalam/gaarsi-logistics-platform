@@ -1,6 +1,8 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/design/design_system.dart';
 import '../../application/auth_controller.dart';
 
 /// The signed-in user's name, phone and a log-out button, shared by both shells.
@@ -15,17 +17,19 @@ class ProfilePanel extends ConsumerWidget {
     if (auth is! SignedIn) return const SizedBox.shrink();
     final text = Theme.of(context).textTheme;
     return ListView(
-      padding: const EdgeInsets.all(24),
+      padding: const EdgeInsets.all(GaarsiSpacing.xl),
       children: [
         Text(auth.user.fullName, style: text.headlineSmall),
-        const SizedBox(height: 4),
+        const SizedBox(height: GaarsiSpacing.xs),
         Text(auth.user.phone, style: text.bodyMedium),
         ...extra,
-        const SizedBox(height: 32),
-        OutlinedButton(
+        const SizedBox(height: GaarsiSpacing.xxl),
+        GaarsiButton(
           key: const Key('profile-logout'),
+          label: 'Log out',
+          icon: LucideIcons.logOut,
+          variant: GaarsiButtonVariant.secondary,
           onPressed: () => ref.read(authControllerProvider.notifier).signOut(),
-          child: const Text('Log out'),
         ),
       ],
     );
@@ -41,7 +45,7 @@ class ComingSoon extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Center(
     child: Padding(
-      padding: const EdgeInsets.all(24),
+      padding: const EdgeInsets.all(GaarsiSpacing.xl),
       child: Text(label, textAlign: TextAlign.center),
     ),
   );

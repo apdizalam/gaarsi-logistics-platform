@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/router/routes.dart';
+import '../../../core/design/design_system.dart';
 import '../application/auth_controller.dart';
 import 'widgets/auth_form.dart';
 
@@ -56,30 +57,31 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              TextFormField(
+              GaarsiTextField(
                 key: const Key('login-phone'),
                 controller: _phone,
                 keyboardType: TextInputType.phone,
-                decoration: const InputDecoration(labelText: 'Phone number'),
+                label: 'Phone number',
                 validator: requireText,
               ),
-              const SizedBox(height: 16),
-              TextFormField(
+              const SizedBox(height: GaarsiSpacing.lg),
+              GaarsiTextField(
                 key: const Key('login-password'),
                 controller: _password,
-                obscureText: true,
-                decoration: const InputDecoration(labelText: 'Password'),
+                password: true,
+                label: 'Password',
                 validator: requireText,
-                onFieldSubmitted: (_) => _submit(),
+                onSubmitted: (_) => _submit(),
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: GaarsiSpacing.xl),
               FormErrorText(_error),
-              FilledButton(
+              GaarsiButton(
                 key: const Key('login-submit'),
-                onPressed: _busy ? null : _submit,
-                child: Text(_busy ? 'Logging in...' : 'Log in'),
+                label: 'Log in',
+                loading: _busy,
+                onPressed: _submit,
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: GaarsiSpacing.sm),
               TextButton(
                 onPressed: () => context.go(Routes.register),
                 child: const Text('New customer? Create an account'),
