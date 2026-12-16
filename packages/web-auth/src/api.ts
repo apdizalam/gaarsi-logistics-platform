@@ -1,0 +1,66 @@
+// Server-side calls to the GAARSI backend. Tokens never reach browser JavaScript.
+import type { Me } from './policy';
+
+export interface Tokens {
+  accessToken: string;
+  refreshToken: string;
+  accessTokenExpiresIn: number;
+  refreshTokenExpiresAt: string;
+}
+
+export interface ApiError {
+  status: number;
+  code: string;
+  message: string;
+}
+
+export type ApiResult<T> = { ok: true; data: T } | { ok: false; error: ApiError };
+
+export const apiBaseUrl = (): string =>
+  (process.env.GAARSI_API_URL ?? 'http://localhost:4000').replace(/\/+$/, '');
+
+async function call<T>(path: string, init: RequestInit): Promise<ApiResult<T>> {
+  let res: Response;
+  try {
+    res = await fetch(`${apiBaseUrl()}${path}`, {
+      ...init,
+      cache: 'no-store',
+      headers: { 'content-type': 'application/json', ...init.headers },
+      signal: AbortSignal.timeout(8000),
+    });
+  } catch {
+    return {
+      ok: false,
+      error: { status: 503, code: 'UNAVAILABLE', message: 'GAARSI is not reachable. Try again.' },
+    };
+  }
+  if (res.status === 204) return { ok: true, data: undefined as T };
+  const body = (await res.json().catch(() => null)) as
+    (T & { error?: { code?: string; message?: string } }) | null;
+  if (res.ok && body) return { ok: true, data: body };
+  return {
+    ok: false,
+    error: {
+      status: res.status,
+      code: body?.error?.code ?? 'ERROR',
+      message: body?.error?.message ?? 'Something went wrong. Try again.',
+    },
+  };
+}
+
+export const api = {
+  login: (phone: string, password: string) =>
+    call<Tokens>('/api/v1/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({ phone, password }),
+    }),
+  refresh: (refreshToken: string) =>
+    call<Tokens>('/api/v1/auth/refresh', {
+      method: 'POST',
+      body: JSON.stringify({ refreshToken }),
+    }),
+  logout: (refreshToken: string) =>
+    call<void>('/api/v1/auth/logout', { method: 'POST', body: JSON.stringify({ refreshToken }) }),
+  me: (accessToken: string) =>
+    call<Me>('/api/v1/me', { headers: { authorization: `Bearer ${accessToken}` } }),
+};

@@ -1,0 +1,178 @@
+import 'package:flutter_riverpod/misc.dart';
+import 'package:gaarsi/features/auth/data/auth_repository.dart';
+import 'package:gaarsi/features/auth/data/token_store.dart';
+import 'package:gaarsi/features/auth/domain/auth_models.dart';
+import 'package:gaarsi/features/health/data/health_repository.dart';
+
+AppUser customer({bool mustChange = false}) => AppUser(
+  id: 'u-customer',
+  fullName: 'Amina Customer',
+  phone: '+252634000001',
+  platformRole: 'CUSTOMER',
+  mustChangePassword: mustChange,
+);
+
+AppUser driver({
+  bool mustChange = false,
+  String companyStatus = 'ACTIVE',
+  String id = 'u-driver',
+}) => AppUser(
+  id: id,
+  fullName: 'Omar Driver',
+  phone: '+252634000002',
+  platformRole: 'NONE',
+  mustChangePassword: mustChange,
+  memberships: [
+    Membership(
+      companyId: 'c-1',
+      companyName: 'Borama Express',
+      role: 'DRIVER',
+      companyStatus: companyStatus,
+    ),
+  ],
+);
+
+AppUser companyAdmin() => const AppUser(
+  id: 'u-admin',
+  fullName: 'Hodan Admin',
+  phone: '+252634000003',
+  platformRole: 'NONE',
+  mustChangePassword: false,
+  memberships: [
+    Membership(
+      companyId: 'c-1',
+      companyName: 'Borama Express',
+      role: 'COMPANY_ADMIN',
+      companyStatus: 'ACTIVE',
+    ),
+  ],
+);
+
+AppUser superAdmin() => const AppUser(
+  id: 'u-super',
+  fullName: 'Platform Admin',
+  phone: '+252634000004',
+  platformRole: 'SUPER_ADMIN',
+  mustChangePassword: false,
+);
+
+class MemoryTokenStore implements TokenStore {
+  MemoryTokenStore([this.token]);
+
+  String? token;
+
+  @override
+  Future<String?> readRefreshToken() async => token;
+
+  @override
+  Future<void> writeRefreshToken(String value) async => token = value;
+
+  @override
+  Future<void> clear() async => token = null;
+}
+
+/// A backend with one account per phone number. Tokens name the user they belong to.
+class FakeAuthRepository implements AuthRepository {
+  FakeAuthRepository(this.accounts, {this.revoked = const {}});
+
+  /// phone -> (password, user)
+  final Map<String, (String, AppUser)> accounts;
+  final Set<String> revoked;
+  final List<String> loggedOut = [];
+
+  AppUser _byId(String id) =>
+      accounts.values.firstWhere((a) => a.$2.id == id).$2;
+
+  AuthTokens _tokensFor(AppUser u) => AuthTokens(
+    accessToken: 'access:${u.id}',
+    refreshToken: 'refresh:${u.id}',
+  );
+
+  @override
+  Future<AuthTokens> login(String phone, String password) async {
+    final account = accounts[phone];
+    if (account == null || account.$1 != password) {
+      throw const ApiException(
+        statusCode: 401,
+        code: 'INVALID_CREDENTIALS',
+        message: 'Phone number or password is incorrect',
+      );
+    }
+    return _tokensFor(account.$2);
+  }
+
+  @override
+  Future<AuthTokens> register(
+    String fullName,
+    String phone,
+    String password,
+  ) async {
+    final user = AppUser(
+      id: 'u-new',
+      fullName: fullName,
+      phone: phone,
+      platformRole: 'CUSTOMER',
+      mustChangePassword: false,
+    );
+    accounts[phone] = (password, user);
+    return _tokensFor(user);
+  }
+
+  @override
+  Future<AuthTokens> refresh(String refreshToken) async {
+    if (revoked.contains(refreshToken)) {
+      throw const ApiException(
+        statusCode: 401,
+        code: 'UNAUTHENTICATED',
+        message: 'Your session has expired. Please log in again.',
+      );
+    }
+    return _tokensFor(_byId(refreshToken.substring('refresh:'.length)));
+  }
+
+  @override
+  Future<AuthTokens> changePassword(
+    String accessToken,
+    String currentPassword,
+    String newPassword,
+  ) async {
+    final id = accessToken.substring('access:'.length);
+    final entry = accounts.entries.firstWhere((e) => e.value.$2.id == id);
+    if (entry.value.$1 != currentPassword) {
+      throw const ApiException(
+        statusCode: 401,
+        code: 'INVALID_CREDENTIALS',
+        message: 'Current password is incorrect',
+      );
+    }
+    final u = entry.value.$2;
+    accounts[entry.key] = (
+      newPassword,
+      AppUser(
+        id: u.id,
+        fullName: u.fullName,
+        phone: u.phone,
+        platformRole: u.platformRole,
+        mustChangePassword: false,
+        memberships: u.memberships,
+      ),
+    );
+    return _tokensFor(u);
+  }
+
+  @override
+  Future<AppUser> me(String accessToken) async =>
+      _byId(accessToken.substring('access:'.length));
+
+  @override
+  Future<void> logout(String refreshToken) async => loggedOut.add(refreshToken);
+}
+
+List<Override> appOverrides(FakeAuthRepository repo, MemoryTokenStore store) =>
+    [
+      authRepositoryProvider.overrideWithValue(repo),
+      tokenStoreProvider.overrideWithValue(store),
+      apiHealthProvider.overrideWith(
+        (ref) async => const HealthStatus(status: 'ok', version: '0.1.0'),
+      ),
+    ];
