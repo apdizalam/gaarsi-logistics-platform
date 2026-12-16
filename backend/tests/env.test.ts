@@ -42,6 +42,14 @@ describe('loadConfig', () => {
     expect(config.LOG_LEVEL).toBeUndefined();
   });
 
+  it('reads TRUST_PROXY as a small whole number, 0 when unset or blank', () => {
+    expect(loadConfig({}).TRUST_PROXY).toBe(0);
+    expect(loadConfig({ TRUST_PROXY: '' }).TRUST_PROXY).toBe(0);
+    expect(loadConfig({ TRUST_PROXY: '1' }).TRUST_PROXY).toBe(1);
+    expect(() => loadConfig({ TRUST_PROXY: 'true' })).toThrow(ConfigError);
+    expect(() => loadConfig({ TRUST_PROXY: '99' })).toThrow(ConfigError);
+  });
+
   it('parses PORT and a comma-separated CORS list', () => {
     const config = loadConfig({
       PORT: '5000',

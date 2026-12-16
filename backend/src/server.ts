@@ -43,6 +43,8 @@ const tokens = createTokenService({
 });
 
 const app = createApp({
+  corsOrigins: config.CORS_ORIGINS,
+  trustProxy: config.TRUST_PROXY,
   checkDatabase: pool ? createDatabaseHealthCheck(pool) : undefined,
   auth: pool ? createAuthService(pool, tokens) : undefined,
 });

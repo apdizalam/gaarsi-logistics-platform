@@ -2,7 +2,9 @@ import express, { type Express } from 'express';
 import helmet from 'helmet';
 import { pinoHttp } from 'pino-http';
 import { randomUUID } from 'node:crypto';
+import { createCors } from './middleware/cors.js';
 import { errorHandler } from './middleware/errorHandler.js';
+import { createRateLimiters, type RateLimits } from './middleware/rateLimit.js';
 import { notFound } from './middleware/notFound.js';
 import type { DatabaseHealthCheck } from './db/health.js';
 import { createAuthRouter } from './modules/auth/auth.routes.js';
@@ -15,14 +17,35 @@ export interface AppDeps {
   checkDatabase?: DatabaseHealthCheck;
   /** Auth endpoints are mounted only when a database-backed auth service is provided. */
   auth?: AuthService;
+  /** Browser origins allowed to call the API (CORS_ORIGINS). Default: none. */
+  corsOrigins?: readonly string[];
+  /** Overrides for rate limits (tests). Defaults follow SEC-07. */
+  rateLimits?: Partial<RateLimits>;
+  /**
+   * Express "trust proxy" setting: how many proxies sit in front of the API. Needed behind a
+   * load balancer so rate limits see the client's IP instead of the proxy's. Default: none.
+   */
+  trustProxy?: number;
 }
 
 /** App factory: builds a fresh Express app so tests can create isolated instances. */
 export function createApp(deps: AppDeps = {}): Express {
   const app = express();
   app.disable('x-powered-by');
+  if (deps.trustProxy) app.set('trust proxy', deps.trustProxy);
+  const limits = createRateLimiters(deps.rateLimits);
 
-  app.use(helmet());
+  // SEC-11: security headers. The API only serves JSON, so the strictest CSP applies.
+  app.use(
+    helmet({
+      contentSecurityPolicy: {
+        useDefaults: false,
+        directives: { defaultSrc: ["'none'"], frameAncestors: ["'none'"] },
+      },
+      crossOriginResourcePolicy: { policy: 'same-site' },
+    }),
+  );
+  app.use(createCors(deps.corsOrigins ?? []));
   app.use(
     pinoHttp({
       logger,
@@ -37,7 +60,8 @@ export function createApp(deps: AppDeps = {}): Express {
   app.use(express.json({ limit: '100kb' }));
 
   app.use(createHealthRouter(deps.checkDatabase));
-  if (deps.auth) app.use('/api/v1/auth', createAuthRouter(deps.auth));
+  app.use('/api', limits.api);
+  if (deps.auth) app.use('/api/v1/auth', createAuthRouter(deps.auth, limits));
 
   app.use(notFound);
   app.use(errorHandler);
