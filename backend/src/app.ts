@@ -7,6 +7,8 @@ import { errorHandler } from './middleware/errorHandler.js';
 import { createRateLimiters, type RateLimits } from './middleware/rateLimit.js';
 import { notFound } from './middleware/notFound.js';
 import type { DatabaseHealthCheck } from './db/health.js';
+import type pg from 'pg';
+import { createAdminRouter } from './modules/admin/admin.routes.js';
 import { createAuthRouter } from './modules/auth/auth.routes.js';
 import type { AuthService } from './modules/auth/auth.service.js';
 import type { CompanyService } from './modules/company/company.service.js';
@@ -28,6 +30,8 @@ export interface AppDeps {
   drivers?: DriversService;
   /** Public company applications. */
   onboarding?: OnboardingService;
+  /** Database pool for the Super Admin API (read-only platform queries). */
+  adminPool?: pg.Pool;
   /** Browser origins allowed to call the API (CORS_ORIGINS). Default: none. */
   corsOrigins?: readonly string[];
   /** Overrides for rate limits (tests). Defaults follow SEC-07. */
@@ -78,6 +82,7 @@ export function createApp(deps: AppDeps = {}): Express {
   if (deps.auth) {
     app.use('/api/v1/auth', createAuthRouter(deps.auth, limits));
     app.use('/api/v1/me', createMeRouter(deps.auth));
+    if (deps.adminPool) app.use('/api/v1/admin', createAdminRouter(deps.auth, deps.adminPool));
     if (deps.company && deps.drivers) {
       app.use('/api/v1/company', createCompanyRouter(deps.auth, deps.company, deps.drivers));
     }

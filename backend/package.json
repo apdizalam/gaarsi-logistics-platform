@@ -14,7 +14,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "db:migrate": "tsx src/db/migrate.ts up",
-    "db:rollback": "tsx src/db/migrate.ts down"
+    "db:rollback": "tsx src/db/migrate.ts down",
+    "db:seed": "tsx src/db/seed.ts"
   },
   "dependencies": {
     "@node-rs/argon2": "^2.2.2",
