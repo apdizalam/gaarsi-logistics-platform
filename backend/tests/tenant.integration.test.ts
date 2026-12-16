@@ -12,6 +12,7 @@ import { createPool } from '../src/db/pool.js';
 import { createAuthService } from '../src/modules/auth/auth.service.js';
 import { createTokenService } from '../src/modules/auth/tokens.js';
 import { createCompanyService } from '../src/modules/company/company.service.js';
+import { createDriversService } from '../src/modules/company/drivers.service.js';
 import { GENEROUS_LIMITS } from './helpers.js';
 
 const envFile = fileURLToPath(new URL('../../.env', import.meta.url));
@@ -38,6 +39,7 @@ describe.skipIf(!url)('auth middleware, role guards and tenant context (integrat
     app = createApp({
       auth: createAuthService(pool, tokens),
       company: createCompanyService(pool),
+      drivers: createDriversService(pool),
       rateLimits: GENEROUS_LIMITS,
     });
   });

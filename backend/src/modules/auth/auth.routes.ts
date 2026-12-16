@@ -1,7 +1,13 @@
 import { Router } from 'express';
+import { requireAuth } from '../../middleware/auth.js';
 import type { RateLimiters } from '../../middleware/rateLimit.js';
 import { validate } from '../../utils/validate.js';
-import { loginSchema, refreshSchema, registerSchema } from './auth.schemas.js';
+import {
+  changePasswordSchema,
+  loginSchema,
+  refreshSchema,
+  registerSchema,
+} from './auth.schemas.js';
 import type { AuthService } from './auth.service.js';
 
 export function createAuthRouter(auth: AuthService, limits: RateLimiters): Router {
@@ -32,6 +38,16 @@ export function createAuthRouter(auth: AuthService, limits: RateLimiters): Route
     await auth.logout(input, { ip: req.ip });
     res.status(204).end();
   });
+
+  router.post(
+    '/change-password',
+    limits.auth,
+    requireAuth(auth, { allowPasswordChangePending: true }),
+    async (req, res) => {
+      const input = validate(changePasswordSchema, req.body);
+      res.json(await auth.changePassword(req.auth!.userId, input, { ip: req.ip }));
+    },
+  );
 
   return router;
 }

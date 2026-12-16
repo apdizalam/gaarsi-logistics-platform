@@ -19,6 +19,7 @@ const auth = (userId: string, platformRole: PlatformRole = 'NONE'): AuthContext 
   phone: '+252634000000',
   email: null,
   preferredLanguage: 'so',
+  mustChangePassword: false,
   memberships: [],
 });
 const tenant = (role: TenantContext['role'], companyId = COMPANY_A): TenantContext => ({

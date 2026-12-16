@@ -11,13 +11,25 @@ const forbidden = () => new AppError(403, 'FORBIDDEN', 'You do not have permissi
  * Verifies `Authorization: Bearer <access token>` and loads the caller from the database:
  * account status, current platform role, token version and active memberships (SEC-02, SEC-03).
  */
-export function requireAuth(auth: AuthService): RequestHandler {
+export function requireAuth(
+  auth: AuthService,
+  options: {
+    /** Let a user with a temporary password through (only GET /me and change-password). */
+    allowPasswordChangePending?: boolean;
+  } = {},
+): RequestHandler {
   return async (req, _res, next) => {
     const header = req.headers.authorization;
     const match = typeof header === 'string' ? /^Bearer ([A-Za-z0-9._-]+)$/.exec(header) : null;
     if (!match) return next(unauthenticated());
     const context = await auth.resolveAccessToken(match[1]!);
     if (!context) return next(unauthenticated('Your session has expired. Please log in again.'));
+    // FR-AUTH-03: a temporary password unlocks nothing until it is replaced.
+    if (context.mustChangePassword && !options.allowPasswordChangePending) {
+      return next(
+        new AppError(403, 'PASSWORD_CHANGE_REQUIRED', 'Please set a new password to continue'),
+      );
+    }
     req.auth = context;
     next();
   };
