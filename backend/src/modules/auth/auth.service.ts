@@ -1,6 +1,6 @@
 import type pg from 'pg';
 import { AppError } from '../../utils/appError.js';
-import type { LoginInput, RegisterInput } from './auth.schemas.js';
+import type { LoginInput, RefreshInput, RegisterInput } from './auth.schemas.js';
 import { dummyPasswordHash, hashPassword, verifyPassword } from './password.js';
 import { ACCESS_TOKEN_TTL_SECONDS, REFRESH_TOKEN_TTL_DAYS, type TokenService } from './tokens.js';
 
@@ -37,6 +37,10 @@ const USER_COLUMNS = `id, full_name, phone, email, password_hash, platform_role,
                       preferred_language, token_version`;
 
 /** Same message for unknown phone, wrong password and disabled account (no account enumeration). */
+/** One answer for every refresh failure: unknown, expired, revoked or reused token. */
+const sessionExpired = () =>
+  new AppError(401, 'UNAUTHENTICATED', 'Your session has expired. Please log in again.');
+
 const invalidCredentials = () =>
   new AppError(401, 'INVALID_CREDENTIALS', 'Phone number or password is incorrect');
 
@@ -54,14 +58,21 @@ export interface RequestContext {
 }
 
 export function createAuthService(pool: pg.Pool, tokens: TokenService) {
-  /** Issues an access token and stores a new refresh token family for the user. */
-  async function issueTokens(client: pg.PoolClient, user: UserRow): Promise<AuthResult> {
+  /**
+   * Issues an access token and stores a refresh token: in a new family (login, register) or in
+   * the given family (rotation). Returns the stored row id so rotation can link old → new.
+   */
+  async function issueTokens(
+    client: pg.PoolClient,
+    user: UserRow,
+    familyId?: string,
+  ): Promise<AuthResult & { refreshTokenId: string }> {
     const refresh = tokens.newRefreshToken();
-    const { rows } = await client.query<{ expires_at: Date }>(
+    const { rows } = await client.query<{ id: string; expires_at: Date }>(
       `INSERT INTO refresh_tokens (user_id, token_hash, family_id, expires_at)
-       VALUES ($1, $2, gen_random_uuid(), now() + make_interval(days => $3))
-       RETURNING expires_at`,
-      [user.id, refresh.hash, REFRESH_TOKEN_TTL_DAYS],
+       VALUES ($1, $2, coalesce($4::uuid, gen_random_uuid()), now() + make_interval(days => $3))
+       RETURNING id, expires_at`,
+      [user.id, refresh.hash, REFRESH_TOKEN_TTL_DAYS, familyId ?? null],
     );
     const accessToken = await tokens.signAccessToken({
       sub: user.id,
@@ -74,8 +85,15 @@ export function createAuthService(pool: pg.Pool, tokens: TokenService) {
       accessTokenExpiresIn: ACCESS_TOKEN_TTL_SECONDS,
       refreshToken: refresh.token,
       refreshTokenExpiresAt: rows[0]!.expires_at.toISOString(),
+      refreshTokenId: rows[0]!.id,
     };
   }
+
+  /** Strips the internal row id before a result leaves the service. */
+  const publicResult = ({
+    refreshTokenId: _id,
+    ...result
+  }: AuthResult & { refreshTokenId: string }) => result;
 
   async function audit(
     client: pg.PoolClient | pg.Pool,
@@ -126,7 +144,7 @@ export function createAuthService(pool: pg.Pool, tokens: TokenService) {
           }
           throw err;
         }
-        const result = await issueTokens(client, user);
+        const result = publicResult(await issueTokens(client, user));
         await audit(client, 'auth.registered', { id: user.id, role: user.platform_role }, ctx);
         await client.query('COMMIT');
         return result;
@@ -162,7 +180,7 @@ export function createAuthService(pool: pg.Pool, tokens: TokenService) {
       const client = await pool.connect();
       try {
         await client.query('BEGIN');
-        const result = await issueTokens(client, user);
+        const result = publicResult(await issueTokens(client, user));
         await audit(client, 'auth.login', { id: user.id, role: user.platform_role }, ctx);
         await client.query('COMMIT');
         return result;
@@ -171,6 +189,99 @@ export function createAuthService(pool: pg.Pool, tokens: TokenService) {
         throw err;
       } finally {
         client.release();
+      }
+    },
+
+    /**
+     * SEC-02: exchanges a refresh token for a new pair. Each refresh token works once. Presenting
+     * one that was already used or revoked means it was copied: the whole family (that login
+     * session) is revoked and the user's token_version is bumped, so the thief and the victim must
+     * both log in again.
+     */
+    async refresh(input: RefreshInput, ctx: RequestContext = {}): Promise<AuthResult> {
+      const hash = tokens.hashRefreshToken(input.refreshToken);
+      const client = await pool.connect();
+      try {
+        await client.query('BEGIN');
+        // Lock the row so two simultaneous refreshes with one token cannot both succeed.
+        const { rows } = await client.query<
+          UserRow & {
+            token_id: string;
+            family_id: string;
+            revoked_at: Date | null;
+            expired: boolean;
+          }
+        >(
+          `SELECT rt.id AS token_id, rt.family_id, rt.revoked_at, rt.expires_at <= now() AS expired,
+                  ${USER_COLUMNS.split(',')
+                    .map((c) => `u.${c.trim()}`)
+                    .join(', ')}
+           FROM refresh_tokens rt JOIN users u ON u.id = rt.user_id
+           WHERE rt.token_hash = $1
+           FOR UPDATE OF rt`,
+          [hash],
+        );
+        const row = rows[0];
+        if (!row) {
+          await client.query('ROLLBACK');
+          throw sessionExpired();
+        }
+        const actor = { id: row.id, role: row.platform_role };
+
+        if (row.revoked_at) {
+          // Reuse only counts while the session is still alive: replaying a token from a session
+          // that already ended (logout, earlier detection) changes nothing and is not re-audited.
+          const revoked = await client.query(
+            `UPDATE refresh_tokens SET revoked_at = now() WHERE family_id = $1 AND revoked_at IS NULL`,
+            [row.family_id],
+          );
+          if (revoked.rowCount) {
+            await client.query(`UPDATE users SET token_version = token_version + 1 WHERE id = $1`, [
+              row.id,
+            ]);
+            await audit(client, 'auth.refresh_reuse_detected', actor, ctx);
+          }
+          await client.query('COMMIT');
+          throw sessionExpired();
+        }
+        if (row.expired || row.status !== 'ACTIVE') {
+          await client.query(`UPDATE refresh_tokens SET revoked_at = now() WHERE id = $1`, [
+            row.token_id,
+          ]);
+          await client.query('COMMIT');
+          throw sessionExpired();
+        }
+
+        const next = await issueTokens(client, row, row.family_id);
+        await client.query(
+          `UPDATE refresh_tokens SET revoked_at = now(), replaced_by = $2 WHERE id = $1`,
+          [row.token_id, next.refreshTokenId],
+        );
+        await client.query('COMMIT');
+        return publicResult(next);
+      } catch (err) {
+        if (!(err instanceof AppError)) await client.query('ROLLBACK');
+        throw err;
+      } finally {
+        client.release();
+      }
+    },
+
+    /**
+     * FR-AUTH-06: ends the session that owns this refresh token (its whole family). Always
+     * succeeds, so the response never tells whether a token was valid.
+     */
+    async logout(input: RefreshInput, ctx: RequestContext = {}): Promise<void> {
+      const { rows } = await pool.query<{ user_id: string; platform_role: string }>(
+        `WITH target AS (SELECT family_id FROM refresh_tokens WHERE token_hash = $1)
+         UPDATE refresh_tokens rt SET revoked_at = now()
+         FROM target, users u
+         WHERE rt.family_id = target.family_id AND rt.revoked_at IS NULL AND u.id = rt.user_id
+         RETURNING rt.user_id, u.platform_role`,
+        [tokens.hashRefreshToken(input.refreshToken)],
+      );
+      if (rows[0]) {
+        await audit(pool, 'auth.logout', { id: rows[0].user_id, role: rows[0].platform_role }, ctx);
       }
     },
   };

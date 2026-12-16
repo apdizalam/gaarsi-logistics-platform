@@ -35,5 +35,11 @@ export const loginSchema = z.strictObject({
   password: z.string().min(1, 'is required').max(1024),
 });
 
+// Refresh tokens are 43 base64url characters; anything else simply fails as an unknown token.
+export const refreshSchema = z.strictObject({
+  refreshToken: z.string().min(1, 'is required').max(256),
+});
+
 export type RegisterInput = z.infer<typeof registerSchema>;
 export type LoginInput = z.infer<typeof loginSchema>;
+export type RefreshInput = z.infer<typeof refreshSchema>;
