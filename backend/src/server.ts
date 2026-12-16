@@ -26,9 +26,16 @@ try {
 
 if (config.LOG_LEVEL) logger.level = config.LOG_LEVEL;
 
-const { PORT: port, NODE_ENV: env, DATABASE_URL: databaseUrl } = config;
+const { PORT: port, NODE_ENV: env } = config;
 
-// DATABASE_URL is required in production (config validation); in development it is optional.
+// SEC-05: the API runs as gaarsi_app (APP_DATABASE_URL), which Row-Level Security applies to.
+// Required in production; in development it falls back to the owner with a warning.
+const databaseUrl = config.APP_DATABASE_URL ?? config.DATABASE_URL;
+if (!config.APP_DATABASE_URL && config.DATABASE_URL) {
+  logger.warn(
+    'APP_DATABASE_URL is not set: using the table owner, so Row-Level Security is not enforced (development only). Run node scripts/setup-local-db.mjs',
+  );
+}
 const pool = databaseUrl ? createPool(databaseUrl) : undefined;
 pool?.on('error', (err) => logger.error({ err: err.message }, 'Idle database client error'));
 if (!pool) logger.warn('DATABASE_URL is not set: running without a database');

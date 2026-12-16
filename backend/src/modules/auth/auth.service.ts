@@ -1,6 +1,7 @@
 import type pg from 'pg';
 import type { AuthContext } from '../../types/request.js';
 import { AppError } from '../../utils/appError.js';
+import { setScope, withScope } from '../../db/scope.js';
 import { recordAudit, type AuditAction, type Queryable } from '../audit/audit.js';
 import type {
   ChangePasswordInput,
@@ -230,7 +231,9 @@ export function createAuthService(pool: pg.Pool, tokens: TokenService) {
         );
         throw invalidCredentials();
       }
-      const block = await companyBlock(pool, user.id, user.platform_role);
+      const block = await withScope(pool, { userId: user.id }, (c) =>
+        companyBlock(c, user.id, user.platform_role),
+      );
       if (block) {
         await audit(pool, 'auth.login_blocked', { id: user.id, role: user.platform_role }, ctx);
         throw companyBlocked(block);
@@ -310,6 +313,7 @@ export function createAuthService(pool: pg.Pool, tokens: TokenService) {
           throw sessionExpired();
         }
         // A company suspended mid-session cannot keep its session alive by refreshing.
+        await setScope(client, { userId: row.id });
         const block = await companyBlock(client, row.id, row.platform_role);
         if (block) {
           await client.query(`UPDATE refresh_tokens SET revoked_at = now() WHERE id = $1`, [
@@ -347,19 +351,20 @@ export function createAuthService(pool: pg.Pool, tokens: TokenService) {
       } catch {
         return null;
       }
-      const { rows } = await pool.query<{
-        id: string;
-        full_name: string;
-        phone: string;
-        email: string | null;
-        platform_role: AuthContext['platformRole'];
-        status: string;
-        preferred_language: string;
-        token_version: number;
-        must_change_password: boolean;
-        memberships: AuthContext['memberships'];
-      }>(
-        `SELECT u.id, u.full_name, u.phone, u.email, u.platform_role, u.status,
+      const { rows } = await withScope(pool, { userId: claims.sub }, (c) =>
+        c.query<{
+          id: string;
+          full_name: string;
+          phone: string;
+          email: string | null;
+          platform_role: AuthContext['platformRole'];
+          status: string;
+          preferred_language: string;
+          token_version: number;
+          must_change_password: boolean;
+          memberships: AuthContext['memberships'];
+        }>(
+          `SELECT u.id, u.full_name, u.phone, u.email, u.platform_role, u.status,
                 u.preferred_language, u.token_version, u.must_change_password,
                 coalesce(
                   (SELECT json_agg(json_build_object(
@@ -369,7 +374,8 @@ export function createAuthService(pool: pg.Pool, tokens: TokenService) {
                    WHERE m.user_id = u.id AND m.status = 'ACTIVE'),
                   '[]'::json) AS memberships
          FROM users u WHERE u.id = $1`,
-        [claims.sub],
+          [claims.sub],
+        ),
       );
       const u = rows[0];
       if (!u || u.status !== 'ACTIVE' || u.token_version !== claims.tv) return null;

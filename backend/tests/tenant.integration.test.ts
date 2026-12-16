@@ -13,7 +13,7 @@ import { createAuthService } from '../src/modules/auth/auth.service.js';
 import { createTokenService } from '../src/modules/auth/tokens.js';
 import { createCompanyService } from '../src/modules/company/company.service.js';
 import { createDriversService } from '../src/modules/company/drivers.service.js';
-import { GENEROUS_LIMITS, newRunId, phoneFactory } from './helpers.js';
+import { GENEROUS_LIMITS, newRunId, phoneFactory, testAppDatabaseUrl } from './helpers.js';
 
 const envFile = fileURLToPath(new URL('../../.env', import.meta.url));
 if (!process.env.TEST_DATABASE_URL && existsSync(envFile)) process.loadEnvFile(envFile);
@@ -30,20 +30,23 @@ const newPhone = phoneFactory('61');
 const HASH = '$argon2id$v=19$m=19456,t=2,p=1$not-a-real-hash-for-tests';
 
 describe.skipIf(!url)('auth middleware, role guards and tenant context (integration)', () => {
-  let pool: pg.Pool;
+  let pool: pg.Pool; // owner: fixtures and checks
+  let appPool: pg.Pool; // gaarsi_app: what the API runs as
   let app: Express;
 
   beforeAll(async () => {
     await migrate(url!, 'up');
     pool = createPool(url!);
+    appPool = createPool(testAppDatabaseUrl());
     app = createApp({
-      auth: createAuthService(pool, tokens),
-      company: createCompanyService(pool),
-      drivers: createDriversService(pool),
+      auth: createAuthService(appPool, tokens),
+      company: createCompanyService(appPool),
+      drivers: createDriversService(appPool),
       rateLimits: GENEROUS_LIMITS,
     });
   });
   afterAll(async () => {
+    await appPool?.end();
     await pool?.end();
   });
 

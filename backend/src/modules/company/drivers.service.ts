@@ -1,6 +1,7 @@
 import type pg from 'pg';
 import type { TenantContext } from '../../types/request.js';
 import { AppError } from '../../utils/appError.js';
+import { setScope, withScope } from '../../db/scope.js';
 import { recordAudit } from '../audit/audit.js';
 import { generateTemporaryPassword, hashPassword } from '../auth/password.js';
 import type { CreateDriverInput } from './drivers.schemas.js';
@@ -44,9 +45,10 @@ export function createDriversService(pool: pg.Pool) {
   return {
     /** The tenant's drivers only. */
     async list(tenant: TenantContext): Promise<DriverView[]> {
-      const { rows } = await pool.query(
-        `${DRIVER_SELECT} WHERE d.company_id = $1 ORDER BY d.created_at`,
-        [tenant.companyId],
+      const { rows } = await withScope(pool, { companyId: tenant.companyId }, (c) =>
+        c.query(`${DRIVER_SELECT} WHERE d.company_id = $1 ORDER BY d.created_at`, [
+          tenant.companyId,
+        ]),
       );
       return rows.map(toView);
     },
@@ -66,6 +68,7 @@ export function createDriversService(pool: pg.Pool) {
       const client = await pool.connect();
       try {
         await client.query('BEGIN');
+        await setScope(client, { companyId: tenant.companyId, userId: actorUserId });
         let userId: string;
         let expiresAt: Date;
         try {

@@ -13,20 +13,16 @@ export function createAdminRouter(auth: AuthService, pool: pg.Pool): Router {
 
   // FR-ADM-06 (first part): platform counts. Delivery and AI figures join as those modules land.
   router.get('/stats', async (_req, res) => {
+    // Aggregates only, from a database function: tenant tables stay behind RLS for the app role.
     const { rows } = await pool.query<{
-      companies: Record<string, number> | null;
-      customers: number;
-      drivers: number;
-      drivers_online: number;
-    }>(
-      `SELECT
-         (SELECT json_object_agg(status, n) FROM
-            (SELECT status, count(*)::int AS n FROM companies GROUP BY status) s) AS companies,
-         (SELECT count(*)::int FROM users WHERE platform_role = 'CUSTOMER') AS customers,
-         (SELECT count(*)::int FROM drivers) AS drivers,
-         (SELECT count(*)::int FROM drivers WHERE availability = 'ONLINE') AS drivers_online`,
-    );
-    const r = rows[0]!;
+      stats: {
+        companies: Record<string, number> | null;
+        customers: number;
+        drivers: number;
+        drivers_online: number;
+      };
+    }>('SELECT gaarsi_platform_stats() AS stats');
+    const r = rows[0]!.stats;
     res.json({
       companies: { PENDING: 0, ACTIVE: 0, SUSPENDED: 0, REJECTED: 0, ...r.companies },
       customers: r.customers,

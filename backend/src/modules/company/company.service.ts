@@ -1,5 +1,6 @@
 import type pg from 'pg';
 import { notFound } from '../../policies/index.js';
+import { withScope } from '../../db/scope.js';
 import type { TenantContext } from '../../types/request.js';
 
 export interface CompanySettingsView {
@@ -26,14 +27,16 @@ export function createCompanyService(pool: pg.Pool) {
   return {
     /** The tenant's own company and settings. The company comes only from the tenant context. */
     async getSettings(tenant: TenantContext): Promise<CompanySettingsView> {
-      const { rows } = await pool.query(
-        `SELECT c.id, c.name, c.slug, c.contact_phone, c.contact_email, c.status,
+      const { rows } = await withScope(pool, { companyId: tenant.companyId }, (c) =>
+        c.query(
+          `SELECT c.id, c.name, c.slug, c.contact_phone, c.contact_email, c.status,
                 s.company_id AS has_settings, s.base_fee, s.per_km_fee, s.currency,
                 s.max_concurrent_per_driver, s.assignment_timeout_min, s.open_pool_enabled,
                 s.webhook_url
          FROM companies c LEFT JOIN company_settings s ON s.company_id = c.id
          WHERE c.id = $1`,
-        [tenant.companyId],
+          [tenant.companyId],
+        ),
       );
       const r = rows[0];
       if (!r) throw notFound();

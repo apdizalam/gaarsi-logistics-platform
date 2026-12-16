@@ -81,9 +81,13 @@ describe.skipIf(!ownerUrl)('database permissions of the app role gaarsi_app (int
   });
 
   describe('audit_logs is append-only for the app', () => {
-    it('can add and read audit entries', async () => {
-      const { rows } = await app.query(`SELECT action FROM audit_logs WHERE id = $1`, [auditId]);
+    it('can add audit entries (reading them is limited to the tenant by RLS, task 59)', async () => {
+      // The entry added in beforeAll exists (checked as the owner)...
+      const { rows } = await owner.query(`SELECT action FROM audit_logs WHERE id = $1`, [auditId]);
       expect(rows[0].action).toBe('auth.login');
+      // ...and a platform entry (no company) is not readable by the app role.
+      const seen = await app.query(`SELECT action FROM audit_logs WHERE id = $1`, [auditId]);
+      expect(seen.rows).toEqual([]);
     });
 
     it.each([
