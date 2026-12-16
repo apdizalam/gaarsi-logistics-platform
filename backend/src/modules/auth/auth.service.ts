@@ -1,4 +1,5 @@
 import type pg from 'pg';
+import type { AuthContext } from '../../types/request.js';
 import { AppError } from '../../utils/appError.js';
 import type { LoginInput, RefreshInput, RegisterInput } from './auth.schemas.js';
 import { dummyPasswordHash, hashPassword, verifyPassword } from './password.js';
@@ -265,6 +266,55 @@ export function createAuthService(pool: pg.Pool, tokens: TokenService) {
       } finally {
         client.release();
       }
+    },
+
+    /**
+     * Turns an access token into the verified caller, or null if it must be refused: bad or
+     * expired token, unknown or disabled user, or a token issued before token_version was bumped
+     * (theft detected, sessions revoked). Role and memberships come from the database, not from
+     * the token, so changes take effect on the next request.
+     */
+    async resolveAccessToken(accessToken: string): Promise<AuthContext | null> {
+      let claims;
+      try {
+        claims = await tokens.verifyAccessToken(accessToken);
+      } catch {
+        return null;
+      }
+      const { rows } = await pool.query<{
+        id: string;
+        full_name: string;
+        phone: string;
+        email: string | null;
+        platform_role: AuthContext['platformRole'];
+        status: string;
+        preferred_language: string;
+        token_version: number;
+        memberships: AuthContext['memberships'];
+      }>(
+        `SELECT u.id, u.full_name, u.phone, u.email, u.platform_role, u.status,
+                u.preferred_language, u.token_version,
+                coalesce(
+                  (SELECT json_agg(json_build_object(
+                            'companyId', c.id, 'companyName', c.name,
+                            'role', m.role, 'companyStatus', c.status) ORDER BY m.created_at)
+                   FROM company_members m JOIN companies c ON c.id = m.company_id
+                   WHERE m.user_id = u.id AND m.status = 'ACTIVE'),
+                  '[]'::json) AS memberships
+         FROM users u WHERE u.id = $1`,
+        [claims.sub],
+      );
+      const u = rows[0];
+      if (!u || u.status !== 'ACTIVE' || u.token_version !== claims.tv) return null;
+      return {
+        userId: u.id,
+        platformRole: u.platform_role,
+        fullName: u.full_name,
+        phone: u.phone,
+        email: u.email,
+        preferredLanguage: u.preferred_language,
+        memberships: u.memberships,
+      };
     },
 
     /**
