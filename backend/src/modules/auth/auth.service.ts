@@ -1,7 +1,12 @@
 import type pg from 'pg';
 import type { AuthContext } from '../../types/request.js';
 import { AppError } from '../../utils/appError.js';
-import type { LoginInput, RefreshInput, RegisterInput } from './auth.schemas.js';
+import type {
+  ChangePasswordInput,
+  LoginInput,
+  RefreshInput,
+  RegisterInput,
+} from './auth.schemas.js';
 import { dummyPasswordHash, hashPassword, verifyPassword } from './password.js';
 import { ACCESS_TOKEN_TTL_SECONDS, REFRESH_TOKEN_TTL_DAYS, type TokenService } from './tokens.js';
 
@@ -12,6 +17,8 @@ export interface PublicUser {
   email: string | null;
   platformRole: string;
   preferredLanguage: string;
+  /** True until the user replaces a temporary password; every other route answers 403 until then. */
+  mustChangePassword: boolean;
 }
 
 export interface AuthResult {
@@ -32,16 +39,18 @@ interface UserRow {
   status: string;
   preferred_language: string;
   token_version: number;
+  must_change_password: boolean;
+  password_expires_at: Date | null;
 }
 
 const USER_COLUMNS = `id, full_name, phone, email, password_hash, platform_role, status,
-                      preferred_language, token_version`;
+                      preferred_language, token_version, must_change_password, password_expires_at`;
 
-/** Same message for unknown phone, wrong password and disabled account (no account enumeration). */
 /** One answer for every refresh failure: unknown, expired, revoked or reused token. */
 const sessionExpired = () =>
   new AppError(401, 'UNAUTHENTICATED', 'Your session has expired. Please log in again.');
 
+/** Same message for unknown phone, wrong password and disabled account (no account enumeration). */
 const invalidCredentials = () =>
   new AppError(401, 'INVALID_CREDENTIALS', 'Phone number or password is incorrect');
 
@@ -52,6 +61,7 @@ const toPublicUser = (u: UserRow): PublicUser => ({
   email: u.email,
   platformRole: u.platform_role,
   preferredLanguage: u.preferred_language,
+  mustChangePassword: u.must_change_password,
 });
 
 export interface RequestContext {
@@ -169,7 +179,9 @@ export function createAuthService(pool: pg.Pool, tokens: TokenService) {
         user?.password_hash ?? (await dummyPasswordHash()),
         input.password,
       );
-      if (!user || !ok || user.status !== 'ACTIVE') {
+      // An expired temporary password fails like a wrong one; the admin issues a new one.
+      const expired = user?.password_expires_at != null && user.password_expires_at <= new Date();
+      if (!user || !ok || user.status !== 'ACTIVE' || expired) {
         await audit(
           pool,
           'auth.login_failed',
@@ -290,10 +302,11 @@ export function createAuthService(pool: pg.Pool, tokens: TokenService) {
         status: string;
         preferred_language: string;
         token_version: number;
+        must_change_password: boolean;
         memberships: AuthContext['memberships'];
       }>(
         `SELECT u.id, u.full_name, u.phone, u.email, u.platform_role, u.status,
-                u.preferred_language, u.token_version,
+                u.preferred_language, u.token_version, u.must_change_password,
                 coalesce(
                   (SELECT json_agg(json_build_object(
                             'companyId', c.id, 'companyName', c.name,
@@ -313,8 +326,66 @@ export function createAuthService(pool: pg.Pool, tokens: TokenService) {
         phone: u.phone,
         email: u.email,
         preferredLanguage: u.preferred_language,
+        mustChangePassword: u.must_change_password,
         memberships: u.memberships,
       };
+    },
+
+    /**
+     * FR-AUTH-03 / FR-AUTH-06: replaces the password (also the way out of a temporary one).
+     * Every other session of the user ends: all refresh tokens are revoked and token_version is
+     * bumped. This device gets a fresh session.
+     */
+    async changePassword(
+      userId: string,
+      input: ChangePasswordInput,
+      ctx: RequestContext = {},
+    ): Promise<AuthResult> {
+      const { rows } = await pool.query<UserRow>(
+        `SELECT ${USER_COLUMNS} FROM users WHERE id = $1`,
+        [userId],
+      );
+      const current = rows[0];
+      if (!current || !(await verifyPassword(current.password_hash, input.currentPassword))) {
+        throw new AppError(400, 'VALIDATION_ERROR', 'Some fields are missing or invalid', [
+          { field: 'currentPassword', message: 'is incorrect' },
+        ]);
+      }
+      if (input.newPassword === input.currentPassword) {
+        throw new AppError(400, 'VALIDATION_ERROR', 'Some fields are missing or invalid', [
+          { field: 'newPassword', message: 'must be different from the current password' },
+        ]);
+      }
+      const passwordHash = await hashPassword(input.newPassword);
+      const client = await pool.connect();
+      try {
+        await client.query('BEGIN');
+        const updated = await client.query<UserRow>(
+          `UPDATE users SET password_hash = $2, must_change_password = false,
+                  password_expires_at = NULL, token_version = token_version + 1
+           WHERE id = $1 RETURNING ${USER_COLUMNS}`,
+          [userId, passwordHash],
+        );
+        await client.query(
+          `UPDATE refresh_tokens SET revoked_at = now() WHERE user_id = $1 AND revoked_at IS NULL`,
+          [userId],
+        );
+        const user = updated.rows[0]!;
+        const result = publicResult(await issueTokens(client, user));
+        await audit(
+          client,
+          'auth.password_changed',
+          { id: user.id, role: user.platform_role },
+          ctx,
+        );
+        await client.query('COMMIT');
+        return result;
+      } catch (err) {
+        await client.query('ROLLBACK');
+        throw err;
+      } finally {
+        client.release();
+      }
     },
 
     /**

@@ -18,6 +18,8 @@ export interface AuthContext {
   phone: string;
   email: string | null;
   preferredLanguage: string;
+  /** Set while a temporary password is in use: only change-password and GET /me are allowed. */
+  mustChangePassword: boolean;
   memberships: Membership[];
 }
 
