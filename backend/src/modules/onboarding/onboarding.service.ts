@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import type pg from 'pg';
 import { AppError } from '../../utils/appError.js';
+import { setScope } from '../../db/scope.js';
 import { recordAudit } from '../audit/audit.js';
 import { hashPassword } from '../auth/password.js';
 import type { RegisterCompanyInput } from './onboarding.schemas.js';
@@ -43,6 +44,12 @@ export function createOnboardingService(pool: pg.Pool) {
       const client = await pool.connect();
       try {
         await client.query('BEGIN');
+        // The new company's id is chosen up front: it is this transaction's tenant (RLS).
+        const { rows: idRows } = await client.query<{ id: string }>(
+          'SELECT gen_random_uuid() AS id',
+        );
+        const companyId = idRows[0]!.id;
+        await setScope(client, { companyId });
 
         let adminId: string;
         try {
@@ -82,8 +89,8 @@ export function createOnboardingService(pool: pg.Pool) {
           await client.query('SAVEPOINT company_slug');
           try {
             const { rows } = await client.query(
-              `INSERT INTO companies (name, slug, contact_phone, contact_email, service_area)
-               VALUES ($1, $2, $3, $4,
+              `INSERT INTO companies (id, name, slug, contact_phone, contact_email, service_area)
+               VALUES ($6, $1, $2, $3, $4,
                        CASE WHEN $5::text IS NULL THEN NULL
                             ELSE ST_SetSRID(ST_GeomFromGeoJSON($5), 4326)::geography END)
                RETURNING id, name, slug, status`,
@@ -93,6 +100,7 @@ export function createOnboardingService(pool: pg.Pool) {
                 input.company.contactPhone ?? null,
                 input.company.contactEmail ?? null,
                 area,
+                companyId,
               ],
             );
             company = rows[0];

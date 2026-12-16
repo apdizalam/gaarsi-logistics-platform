@@ -8,7 +8,7 @@ import pg from 'pg';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createApp } from '../src/app.js';
-import { GENEROUS_LIMITS, newRunId, phoneFactory } from './helpers.js';
+import { GENEROUS_LIMITS, newRunId, phoneFactory, testAppDatabaseUrl } from './helpers.js';
 import { migrate } from '../src/db/migrate.js';
 import { createPool } from '../src/db/pool.js';
 import { createAuthService } from '../src/modules/auth/auth.service.js';
@@ -28,16 +28,19 @@ const runId = newRunId();
 const newPhone = phoneFactory('63');
 
 describe.skipIf(!url)('auth: customer registration and login (integration)', () => {
-  let pool: pg.Pool;
+  let pool: pg.Pool; // owner: fixtures and checks
+  let appPool: pg.Pool; // gaarsi_app: what the API runs as
   let app: Express;
 
   beforeAll(async () => {
     await migrate(url!, 'up');
     pool = createPool(url!);
+    appPool = createPool(testAppDatabaseUrl());
     // Many requests come from one test IP; rate limits are tested in rate-limit.test.ts.
-    app = createApp({ auth: createAuthService(pool, tokens), rateLimits: GENEROUS_LIMITS });
+    app = createApp({ auth: createAuthService(appPool, tokens), rateLimits: GENEROUS_LIMITS });
   });
   afterAll(async () => {
+    await appPool?.end();
     await pool?.end();
   });
 
