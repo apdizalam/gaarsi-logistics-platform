@@ -53,6 +53,7 @@ const app = createApp({
   company: pool ? createCompanyService(pool) : undefined,
   drivers: pool ? createDriversService(pool) : undefined,
   onboarding: pool ? createOnboardingService(pool) : undefined,
+  adminPool: pool,
 });
 
 const server = app.listen(port, () => {
