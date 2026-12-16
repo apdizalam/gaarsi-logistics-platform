@@ -17,8 +17,10 @@
     "db:rollback": "tsx src/db/migrate.ts down"
   },
   "dependencies": {
+    "@node-rs/argon2": "^2.2.2",
     "express": "^5.3.0",
     "helmet": "^9.0.0",
+    "jose": "^6.3.1",
     "node-pg-migrate": "^9.0.1",
     "pg": "^8.23.1",
     "pino": "^10.4.0",
