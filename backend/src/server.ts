@@ -1,7 +1,10 @@
 import { createApp } from './app.js';
 import { ConfigError, loadConfig, loadDotEnv } from './config/env.js';
 import { APP_VERSION } from './config/version.js';
+import { randomBytes } from 'node:crypto';
 import { createDatabaseHealthCheck } from './db/health.js';
+import { createAuthService } from './modules/auth/auth.service.js';
+import { createTokenService } from './modules/auth/tokens.js';
 import { createPool } from './db/pool.js';
 import { logger } from './utils/logger.js';
 
@@ -27,7 +30,22 @@ const pool = databaseUrl ? createPool(databaseUrl) : undefined;
 pool?.on('error', (err) => logger.error({ err: err.message }, 'Idle database client error'));
 if (!pool) logger.warn('DATABASE_URL is not set: running without a database');
 
-const app = createApp({ checkDatabase: pool ? createDatabaseHealthCheck(pool) : undefined });
+// JWT secrets are required in production (config validation). In development, missing secrets are
+// replaced by random ones for this process only, so tokens stop working after a restart.
+function devSecret(name: string, value: string | undefined): string {
+  if (value) return value;
+  logger.warn(`${name} is not set: using a random secret for this run (development only)`);
+  return randomBytes(48).toString('base64url');
+}
+const tokens = createTokenService({
+  accessSecret: devSecret('JWT_ACCESS_SECRET', config.JWT_ACCESS_SECRET),
+  refreshSecret: devSecret('JWT_REFRESH_SECRET', config.JWT_REFRESH_SECRET),
+});
+
+const app = createApp({
+  checkDatabase: pool ? createDatabaseHealthCheck(pool) : undefined,
+  auth: pool ? createAuthService(pool, tokens) : undefined,
+});
 
 const server = app.listen(port, () => {
   logger.info(
