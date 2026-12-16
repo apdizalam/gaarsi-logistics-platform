@@ -1,0 +1,47 @@
+name: Mobile
+
+on:
+  pull_request:
+    branches: [develop, main]
+  push:
+    branches: [develop, main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mobile-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: mobile/app
+
+jobs:
+  mobile:
+    name: Mobile (format, analyze, test)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.50.3
+          channel: stable
+          cache: true
+
+      - run: flutter pub get
+      - name: Format check
+        run: dart format --output=none --set-exit-if-changed lib test
+      - run: flutter analyze
+      - run: flutter test
+
+      # Release APK only on pushes to main (Deployment Plan); needs Java for Gradle.
+      - uses: actions/setup-java@v6
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Build APK
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: flutter build apk --release

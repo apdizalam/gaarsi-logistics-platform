@@ -1,0 +1,39 @@
+name: Web
+
+on:
+  pull_request:
+    branches: [develop, main]
+  push:
+    branches: [develop, main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: web-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  web:
+    name: Web (lint, raw-hex check, typecheck, format, build both dashboards)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 12.29.0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+      - name: Lint (all apps) and raw-hex check
+        run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm format:check
+      - name: Build Company Dashboard
+        run: pnpm --filter company-dashboard build
+      - name: Build Super Admin Dashboard
+        run: pnpm --filter super-admin-dashboard build

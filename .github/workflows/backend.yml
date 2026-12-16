@@ -1,0 +1,59 @@
+name: Backend
+
+on:
+  pull_request:
+    branches: [develop, main]
+  push:
+    branches: [develop, main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backend-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend (lint, typecheck, test with PostGIS, build)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      # Throwaway credentials for the CI-only database on the runner; not a secret.
+      TEST_DATABASE_URL: postgresql://gaarsi_owner:ci_only_password@localhost:5432/gaarsi_test
+    steps:
+      - uses: actions/checkout@v7
+
+      # Native PostgreSQL 16 + PostGIS 3 from Ubuntu's apt repository (no containers).
+      - name: Install and start PostgreSQL 16 + PostGIS
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-16 postgresql-16-postgis-3
+          sudo systemctl start postgresql
+          pg_lsclusters
+
+      - name: Create gaarsi_owner and gaarsi_test with PostGIS
+        run: |
+          sudo -u postgres psql -v ON_ERROR_STOP=1 -c "CREATE ROLE gaarsi_owner LOGIN PASSWORD 'ci_only_password'"
+          sudo -u postgres psql -v ON_ERROR_STOP=1 -c "CREATE DATABASE gaarsi_test OWNER gaarsi_owner"
+          sudo -u postgres psql -v ON_ERROR_STOP=1 -d gaarsi_test -c "CREATE EXTENSION postgis"
+          psql "$TEST_DATABASE_URL" -c "SELECT version(), postgis_lib_version()"
+
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 12.29.0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec eslint .
+      - run: pnpm --filter backend typecheck
+      - name: Tests (unit + integration against gaarsi_test)
+        run: pnpm --filter backend test
+      - name: Migrations apply to a fresh database
+        run: pnpm --filter backend db:migrate
+        env:
+          DATABASE_URL: ${{ env.TEST_DATABASE_URL }}
+      - run: pnpm --filter backend build
