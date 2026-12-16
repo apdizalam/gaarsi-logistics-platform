@@ -9,7 +9,10 @@ import { notFound } from './middleware/notFound.js';
 import type { DatabaseHealthCheck } from './db/health.js';
 import { createAuthRouter } from './modules/auth/auth.routes.js';
 import type { AuthService } from './modules/auth/auth.service.js';
+import type { CompanyService } from './modules/company/company.service.js';
+import { createCompanyRouter } from './modules/company/company.routes.js';
 import { createHealthRouter } from './modules/health/health.routes.js';
+import { createMeRouter } from './modules/me/me.routes.js';
 import { logger } from './utils/logger.js';
 
 export interface AppDeps {
@@ -17,6 +20,8 @@ export interface AppDeps {
   checkDatabase?: DatabaseHealthCheck;
   /** Auth endpoints are mounted only when a database-backed auth service is provided. */
   auth?: AuthService;
+  /** Company Dashboard services (need auth too). */
+  company?: CompanyService;
   /** Browser origins allowed to call the API (CORS_ORIGINS). Default: none. */
   corsOrigins?: readonly string[];
   /** Overrides for rate limits (tests). Defaults follow SEC-07. */
@@ -61,7 +66,11 @@ export function createApp(deps: AppDeps = {}): Express {
 
   app.use(createHealthRouter(deps.checkDatabase));
   app.use('/api', limits.api);
-  if (deps.auth) app.use('/api/v1/auth', createAuthRouter(deps.auth, limits));
+  if (deps.auth) {
+    app.use('/api/v1/auth', createAuthRouter(deps.auth, limits));
+    app.use('/api/v1/me', createMeRouter(deps.auth));
+    if (deps.company) app.use('/api/v1/company', createCompanyRouter(deps.auth, deps.company));
+  }
 
   app.use(notFound);
   app.use(errorHandler);

@@ -4,6 +4,7 @@ import { APP_VERSION } from './config/version.js';
 import { randomBytes } from 'node:crypto';
 import { createDatabaseHealthCheck } from './db/health.js';
 import { createAuthService } from './modules/auth/auth.service.js';
+import { createCompanyService } from './modules/company/company.service.js';
 import { createTokenService } from './modules/auth/tokens.js';
 import { createPool } from './db/pool.js';
 import { logger } from './utils/logger.js';
@@ -47,6 +48,7 @@ const app = createApp({
   trustProxy: config.TRUST_PROXY,
   checkDatabase: pool ? createDatabaseHealthCheck(pool) : undefined,
   auth: pool ? createAuthService(pool, tokens) : undefined,
+  company: pool ? createCompanyService(pool) : undefined,
 });
 
 const server = app.listen(port, () => {
