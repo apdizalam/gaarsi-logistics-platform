@@ -1,18 +1,64 @@
 import { createApp } from './app.js';
+import { ConfigError, loadConfig, loadDotEnv } from './config/env.js';
 import { APP_VERSION } from './config/version.js';
+import { randomBytes } from 'node:crypto';
+import { createDatabaseHealthCheck } from './db/health.js';
+import { createAuthService } from './modules/auth/auth.service.js';
+import { createTokenService } from './modules/auth/tokens.js';
+import { createPool } from './db/pool.js';
 import { logger } from './utils/logger.js';
 
-// PORT handling is intentionally minimal; validated configuration arrives with task 44.
-const port = Number(process.env['PORT'] ?? 4000);
-const app = createApp();
+let config;
+try {
+  loadDotEnv();
+  config = loadConfig(process.env);
+} catch (err) {
+  // Fail fast with a readable message; never print variable values.
+  if (err instanceof ConfigError) {
+    console.error(err.message);
+    process.exit(1);
+  }
+  throw err;
+}
+
+if (config.LOG_LEVEL) logger.level = config.LOG_LEVEL;
+
+const { PORT: port, NODE_ENV: env, DATABASE_URL: databaseUrl } = config;
+
+// DATABASE_URL is required in production (config validation); in development it is optional.
+const pool = databaseUrl ? createPool(databaseUrl) : undefined;
+pool?.on('error', (err) => logger.error({ err: err.message }, 'Idle database client error'));
+if (!pool) logger.warn('DATABASE_URL is not set: running without a database');
+
+// JWT secrets are required in production (config validation). In development, missing secrets are
+// replaced by random ones for this process only, so tokens stop working after a restart.
+function devSecret(name: string, value: string | undefined): string {
+  if (value) return value;
+  logger.warn(`${name} is not set: using a random secret for this run (development only)`);
+  return randomBytes(48).toString('base64url');
+}
+const tokens = createTokenService({
+  accessSecret: devSecret('JWT_ACCESS_SECRET', config.JWT_ACCESS_SECRET),
+  refreshSecret: devSecret('JWT_REFRESH_SECRET', config.JWT_REFRESH_SECRET),
+});
+
+const app = createApp({
+  checkDatabase: pool ? createDatabaseHealthCheck(pool) : undefined,
+  auth: pool ? createAuthService(pool, tokens) : undefined,
+});
 
 const server = app.listen(port, () => {
-  logger.info({ port, version: APP_VERSION }, 'GAARSI backend listening');
+  logger.info(
+    { port, env, version: APP_VERSION, database: Boolean(pool) },
+    'GAARSI backend listening',
+  );
 });
 
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   process.on(signal, () => {
     logger.info({ signal }, 'Shutting down');
-    server.close(() => process.exit(0));
+    server.close(() => {
+      void (pool ? pool.end() : Promise.resolve()).finally(() => process.exit(0));
+    });
   });
 }

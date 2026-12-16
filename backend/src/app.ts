@@ -4,11 +4,21 @@ import { pinoHttp } from 'pino-http';
 import { randomUUID } from 'node:crypto';
 import { errorHandler } from './middleware/errorHandler.js';
 import { notFound } from './middleware/notFound.js';
-import { healthRouter } from './modules/health/health.routes.js';
+import type { DatabaseHealthCheck } from './db/health.js';
+import { createAuthRouter } from './modules/auth/auth.routes.js';
+import type { AuthService } from './modules/auth/auth.service.js';
+import { createHealthRouter } from './modules/health/health.routes.js';
 import { logger } from './utils/logger.js';
 
+export interface AppDeps {
+  /** Database health check. Defaults to "not configured" (no database). */
+  checkDatabase?: DatabaseHealthCheck;
+  /** Auth endpoints are mounted only when a database-backed auth service is provided. */
+  auth?: AuthService;
+}
+
 /** App factory: builds a fresh Express app so tests can create isolated instances. */
-export function createApp(): Express {
+export function createApp(deps: AppDeps = {}): Express {
   const app = express();
   app.disable('x-powered-by');
 
@@ -26,7 +36,8 @@ export function createApp(): Express {
   );
   app.use(express.json({ limit: '100kb' }));
 
-  app.use(healthRouter);
+  app.use(createHealthRouter(deps.checkDatabase));
+  if (deps.auth) app.use('/api/v1/auth', createAuthRouter(deps.auth));
 
   app.use(notFound);
   app.use(errorHandler);

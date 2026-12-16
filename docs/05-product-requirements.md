@@ -152,7 +152,7 @@ Priority: **M** = MVP must-have, **V2** = Version 2, **F** = future.
 | NFR-06 | Testability: backend services at least 80% line coverage; every endpoint has an authorization test                              |
 | NFR-07 | Observability: structured JSON logs with request IDs; health endpoint                                                           |
 | NFR-08 | Low-bandwidth friendliness: compressed responses, paginated lists, map tiles cached on device within the tile policy            |
-| NFR-09 | Portability: the whole stack runs locally with one Docker Compose command                                                       |
+| NFR-09 | Portability: the whole stack runs locally from a documented native setup (PostgreSQL + PostGIS service, `pnpm dev`, Flutter)    |
 
 ## 9. User roles and permissions
 

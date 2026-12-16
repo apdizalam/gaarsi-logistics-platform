@@ -28,7 +28,7 @@ Flutter/Dart (Riverpod, GoRouter, Dio, flutter_map, Geolocator) - Node.js, Expre
 
 - Git, GitHub CLI, Node.js >= 20, and [pnpm](https://pnpm.io) (for the Node.js/web projects only)
 - Flutter SDK (for `mobile/app`, once initialised)
-- Docker or a local PostgreSQL with PostGIS (once the database task lands)
+- PostgreSQL with the PostGIS extension, installed natively on Windows (see [docs/database-setup-windows.md](docs/database-setup-windows.md)). The project does not use Docker.
 
 ## Setup
 
