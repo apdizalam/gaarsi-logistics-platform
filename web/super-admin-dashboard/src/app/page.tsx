@@ -1,18 +1,40 @@
+import { superAdminPolicy } from '@gaarsi/web-auth';
+import { requireSession } from '@gaarsi/web-auth/next';
+import { Suspense } from 'react';
+
+/** Re-checks the session on the server (the proxy already did; this is defence in depth). */
+async function Overview() {
+  const me = await requireSession(superAdminPolicy);
+  return (
+    <>
+      <header className="flex items-center justify-between border-b border-border px-8 py-4">
+        <div>
+          <p className="font-display text-xl font-bold text-primary">GAARSI</p>
+          <p className="text-sm text-muted-foreground">Super Admin</p>
+        </div>
+        <form action="/api/auth/logout" method="post">
+          <button type="submit" className="rounded-md border border-border px-3 py-1.5 text-sm">
+            Log out
+          </button>
+        </form>
+      </header>
+      <section className="flex flex-col gap-2 p-8">
+        <h1 className="text-2xl font-semibold">Platform overview</h1>
+        <p data-testid="signed-in-as">Signed in as {me.user.fullName} (Super Admin)</p>
+        <p className="text-sm text-muted-foreground">
+          Company approvals, users and monitoring arrive in later tasks.
+        </p>
+      </section>
+    </>
+  );
+}
+
 export default function Home() {
   return (
-    <main className="flex flex-1 flex-col border-t-4 border-accent">
-      <div className="flex flex-1 flex-col items-center justify-center gap-2 p-8 text-center">
-        <p className="text-xs font-semibold tracking-widest text-accent-text uppercase">
-          Platform Admin
-        </p>
-        <h1 className="font-display text-3xl font-bold tracking-tight text-primary">
-          GAARSI Super Admin Dashboard
-        </h1>
-        <p className="text-foreground">Smart Deliveries. Real-Time Tracking.</p>
-        <p className="text-sm text-muted-foreground">
-          Foundation only. Platform administration features come in later tasks.
-        </p>
-      </div>
+    <main className="flex flex-1 flex-col">
+      <Suspense fallback={<p className="p-8 text-muted-foreground">Loading…</p>}>
+        <Overview />
+      </Suspense>
     </main>
   );
 }

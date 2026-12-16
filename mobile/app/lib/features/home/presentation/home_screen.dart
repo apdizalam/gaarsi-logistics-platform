@@ -1,11 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../core/config/env.dart';
+import '../../../core/router/routes.dart';
 import '../../../core/theme/gaarsi_colors.dart';
 import '../../health/data/health_repository.dart';
 
-/// Foundation home screen: brand header plus a live backend connection check.
+/// Welcome screen for signed-out users: brand, log in or register, and a backend check.
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
 
@@ -49,10 +51,29 @@ class HomeScreen extends ConsumerWidget {
             child: _BackendStatusCard(),
           ),
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 24),
-            child: Text(
-              'Foundation build. Customer and Driver experiences arrive in later tasks.',
-              style: text.bodyMedium?.copyWith(color: GaarsiColors.slate600),
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                FilledButton(
+                  key: const Key('welcome-login'),
+                  onPressed: () => context.go(Routes.login),
+                  child: const Text('Log in'),
+                ),
+                const SizedBox(height: 8),
+                OutlinedButton(
+                  key: const Key('welcome-register'),
+                  onPressed: () => context.go(Routes.register),
+                  child: const Text('Create a customer account'),
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  'Drivers: log in with the account your company gave you.',
+                  style: text.bodyMedium?.copyWith(
+                    color: GaarsiColors.slate600,
+                  ),
+                ),
+              ],
             ),
           ),
         ],

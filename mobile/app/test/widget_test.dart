@@ -2,13 +2,17 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gaarsi/app.dart';
+import 'package:gaarsi/features/auth/data/token_store.dart';
 import 'package:gaarsi/features/health/data/health_repository.dart';
 
+import 'support/fakes.dart';
+
 void main() {
-  testWidgets('home shows brand and a connected backend', (tester) async {
+  testWidgets('welcome shows brand and a connected backend', (tester) async {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          tokenStoreProvider.overrideWithValue(MemoryTokenStore()),
           apiHealthProvider.overrideWith(
             (ref) async => const HealthStatus(status: 'ok', version: '0.1.0'),
           ),
@@ -24,11 +28,12 @@ void main() {
   });
 
   testWidgets(
-    'home shows an error and a retry button when the backend is down',
+    'welcome shows an error and a retry button when the backend is down',
     (tester) async {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
+            tokenStoreProvider.overrideWithValue(MemoryTokenStore()),
             apiHealthProvider.overrideWith(
               (ref) => Future.error(Exception('offline')),
             ),
