@@ -1,0 +1,360 @@
+// Task 60: tenant isolation suite (REST), generated from the app's own route table.
+//
+// Two seeded companies, A and B, each with an admin, a staff member and a driver. Every
+// tenant-scoped endpoint is called as each of A's roles and must never return, change or reveal
+// anything of B's, even when B's id is passed in the query, headers or body.
+//
+// The route list is read from the running Express app. A new endpoint fails this suite until it
+// is classified in ROUTE_TABLE and, if it is tenant-scoped, given an isolation case in CASES.
+import { existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import type { Express } from 'express';
+import pg from 'pg';
+import request from 'supertest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { createApp } from '../src/app.js';
+import { migrate } from '../src/db/migrate.js';
+import { createPool } from '../src/db/pool.js';
+import { createAuthService } from '../src/modules/auth/auth.service.js';
+import { createTokenService } from '../src/modules/auth/tokens.js';
+import { createCompanyService } from '../src/modules/company/company.service.js';
+import { createDriversService } from '../src/modules/company/drivers.service.js';
+import { createOnboardingService } from '../src/modules/onboarding/onboarding.service.js';
+import { GENEROUS_LIMITS, newRunId, phoneFactory, testAppDatabaseUrl } from './helpers.js';
+
+const envFile = fileURLToPath(new URL('../../.env', import.meta.url));
+if (!process.env.TEST_DATABASE_URL && existsSync(envFile)) process.loadEnvFile(envFile);
+const url = process.env.TEST_DATABASE_URL;
+
+type Access = 'public' | 'authenticated' | 'platform' | 'tenant';
+
+/**
+ * Every route the API serves, and who it is for. 'tenant' routes act on one company's data and
+ * need an isolation case below; 'platform' routes are for Super Admins only.
+ */
+const ROUTE_TABLE: Record<string, Access> = {
+  'GET /health': 'public',
+  'POST /api/v1/auth/register': 'public',
+  'POST /api/v1/auth/login': 'public',
+  'POST /api/v1/auth/refresh': 'public',
+  'POST /api/v1/auth/logout': 'public',
+  'POST /api/v1/auth/change-password': 'authenticated',
+  'GET /api/v1/me': 'authenticated',
+  'POST /api/v1/companies/register': 'public',
+  'GET /api/v1/admin/stats': 'platform',
+  'GET /api/v1/company/settings': 'tenant',
+  'GET /api/v1/company/drivers': 'tenant',
+  'POST /api/v1/company/drivers': 'tenant',
+};
+
+interface Layer {
+  rawPath?: string;
+  route?: { path: string; methods: Record<string, boolean> };
+  handle?: { stack?: Layer[] };
+}
+
+/** Reads "METHOD /path" for every route from Express 5's router stack. */
+function listRoutes(app: Express): string[] {
+  const found: string[] = [];
+  const walk = (stack: Layer[], prefix: string) => {
+    for (const layer of stack) {
+      if (layer.route) {
+        const path = (prefix + layer.route.path).replace(/(.)\/$/, '$1');
+        for (const method of Object.keys(layer.route.methods)) {
+          if (method !== '_all') found.push(`${method.toUpperCase()} ${path}`);
+        }
+      } else if (layer.handle?.stack) {
+        // A mounted router: its mount path (rawPath) prefixes its routes.
+        const mount = layer.rawPath && layer.rawPath !== '/' ? layer.rawPath : '';
+        walk(layer.handle.stack, prefix + mount);
+      }
+    }
+  };
+  walk((app as unknown as { router: { stack: Layer[] } }).router.stack, '');
+  return [...new Set(found)].sort();
+}
+
+const tokens = createTokenService({
+  accessSecret: 'test-access-secret-that-is-long-enough-123456',
+  refreshSecret: 'test-refresh-secret-that-is-long-enough-12345',
+});
+const runId = newRunId();
+const newPhone = phoneFactory('69');
+const HASH = '$argon2id$v=19$m=19456,t=2,p=1$not-a-real-hash-for-tests';
+
+interface Company {
+  id: string;
+  name: string;
+  slug: string;
+  admin: string;
+  staff: string;
+  driverUser: string;
+  driverId: string;
+  /** Everything that identifies this company or its people, for leak checks. */
+  markers: string[];
+}
+
+type Role = 'admin' | 'staff' | 'driver';
+const ROLES: Role[] = ['admin', 'staff', 'driver'];
+
+describe.skipIf(!url)('tenant isolation suite (REST, integration)', () => {
+  let pool: pg.Pool; // owner: fixtures and checks
+  let appPool: pg.Pool; // gaarsi_app: what the API runs as
+  let app: Express;
+  let a: Company;
+  let b: Company;
+  let superAdmin: string;
+
+  async function newUser(platformRole = 'NONE'): Promise<{ id: string; phone: string }> {
+    const phone = newPhone();
+    const { rows } = await pool.query(
+      `INSERT INTO users (full_name, phone, password_hash, platform_role)
+       VALUES ('Isolation Test', $1, $2, $3) RETURNING id`,
+      [phone, HASH, platformRole],
+    );
+    return { id: rows[0].id, phone };
+  }
+
+  async function seedCompany(label: string): Promise<Company> {
+    const name = `Isolation ${label} ${runId}`;
+    const slug = `isolation-${label.toLowerCase()}-${runId}`;
+    const { rows } = await pool.query(
+      `INSERT INTO companies (name, slug, status, approved_by, approved_at)
+       VALUES ($1, $2, 'ACTIVE', $3, now()) RETURNING id`,
+      [name, slug, superAdmin],
+    );
+    const id = rows[0].id as string;
+    const [admin, staff, driverUser] = [await newUser(), await newUser(), await newUser()];
+    await pool.query(
+      `INSERT INTO company_members (company_id, user_id, role)
+       VALUES ($1, $2, 'COMPANY_ADMIN'), ($1, $3, 'COMPANY_STAFF'), ($1, $4, 'DRIVER')`,
+      [id, admin.id, staff.id, driverUser.id],
+    );
+    await pool.query(`INSERT INTO company_settings (company_id, base_fee) VALUES ($1, 2.5)`, [id]);
+    const driver = await pool.query(
+      `INSERT INTO drivers (company_id, user_id, vehicle_type, plate_number)
+       VALUES ($1, $2, 'Motorbike', $3) RETURNING id`,
+      [id, driverUser.id, `PL-${label}-${runId}`],
+    );
+    const driverId = driver.rows[0].id as string;
+    return {
+      id,
+      name,
+      slug,
+      admin: admin.id,
+      staff: staff.id,
+      driverUser: driverUser.id,
+      driverId,
+      markers: [
+        id,
+        name,
+        slug,
+        admin.id,
+        staff.id,
+        driverUser.id,
+        driverId,
+        admin.phone,
+        staff.phone,
+        driverUser.phone,
+        `PL-${label}-${runId}`,
+      ],
+    };
+  }
+
+  const userOf = (c: Company, role: Role) =>
+    role === 'admin' ? c.admin : role === 'staff' ? c.staff : c.driverUser;
+
+  async function bearer(userId: string): Promise<string> {
+    const { rows } = await pool.query(
+      `SELECT platform_role, token_version FROM users WHERE id = $1`,
+      [userId],
+    );
+    const token = await tokens.signAccessToken({
+      sub: userId,
+      role: rows[0].platform_role,
+      tv: rows[0].token_version,
+    });
+    return `Bearer ${token}`;
+  }
+
+  /** A response must not contain anything that identifies company B or its people. */
+  function expectNoLeak(res: request.Response, label: string) {
+    const text = JSON.stringify(res.body) + JSON.stringify(res.headers);
+    for (const marker of b.markers) {
+      expect(text.includes(marker), `${label} leaked B's "${marker}"`).toBe(false);
+    }
+  }
+
+  /** Ways a caller might try to point a request at company B. */
+  const aimAtB = () => ({
+    query: { companyId: b.id, company_id: b.id, tenant: b.id },
+    headers: { 'X-Company-Id': b.id, 'X-Tenant-Id': b.id },
+  });
+
+  async function call(method: string, path: string, userId: string, body?: object) {
+    const auth = await bearer(userId);
+    const { query, headers } = aimAtB();
+    const req =
+      method === 'GET'
+        ? request(app).get(path)
+        : request(app)
+            .post(path)
+            .send(body ?? {});
+    const res = await req.query(query).set(headers).set('Authorization', auth);
+    expectNoLeak(res, `${method} ${path}`);
+    return res;
+  }
+
+  /** Isolation cases for every tenant route, run as each of A's roles. */
+  const CASES: Record<string, (role: Role) => Promise<void>> = {
+    'GET /api/v1/company/settings': async (role) => {
+      const res = await call('GET', '/api/v1/company/settings', userOf(a, role));
+      if (role === 'driver') {
+        expect(res.status).toBe(403);
+        return;
+      }
+      expect(res.status).toBe(200);
+      expect(res.body.company.id).toBe(a.id);
+    },
+
+    'GET /api/v1/company/drivers': async (role) => {
+      const res = await call('GET', '/api/v1/company/drivers', userOf(a, role));
+      if (role === 'driver') {
+        expect(res.status).toBe(403);
+        return;
+      }
+      expect(res.status).toBe(200);
+      const ids = (res.body.data as Array<{ id: string }>).map((d) => d.id);
+      expect(ids).toContain(a.driverId);
+      expect(ids).not.toContain(b.driverId);
+    },
+
+    'POST /api/v1/company/drivers': async (role) => {
+      const before = await pool.query(
+        `SELECT count(*)::int AS n FROM drivers WHERE company_id = $1`,
+        [b.id],
+      );
+      // An explicit companyId in the body is refused outright (strict schema).
+      const aimed = await call('POST', '/api/v1/company/drivers', userOf(a, role), {
+        fullName: 'Aimed At B',
+        phone: newPhone(),
+        vehicleType: 'Motorbike',
+        companyId: b.id,
+      });
+      expect(aimed.status).toBe(role === 'admin' ? 400 : 403);
+
+      // A valid request lands in A, never in B, whatever the query and headers say.
+      const phone = newPhone();
+      const res = await call('POST', '/api/v1/company/drivers', userOf(a, role), {
+        fullName: 'New Driver',
+        phone,
+        vehicleType: 'Motorbike',
+      });
+      if (role !== 'admin') {
+        expect(res.status).toBe(403);
+      } else {
+        expect(res.status).toBe(201);
+        const created = await pool.query(
+          `SELECT d.company_id FROM drivers d JOIN users u ON u.id = d.user_id WHERE u.phone = $1`,
+          [phone],
+        );
+        expect(created.rows).toEqual([{ company_id: a.id }]);
+      }
+      const after = await pool.query(
+        `SELECT count(*)::int AS n FROM drivers WHERE company_id = $1`,
+        [b.id],
+      );
+      expect(after.rows[0].n).toBe(before.rows[0].n);
+    },
+  };
+
+  beforeAll(async () => {
+    await migrate(url!, 'up');
+    pool = createPool(url!);
+    appPool = createPool(testAppDatabaseUrl());
+    app = createApp({
+      auth: createAuthService(appPool, tokens),
+      company: createCompanyService(appPool),
+      drivers: createDriversService(appPool),
+      onboarding: createOnboardingService(appPool),
+      adminPool: appPool,
+      rateLimits: GENEROUS_LIMITS,
+    });
+    superAdmin = (await newUser('SUPER_ADMIN')).id;
+    a = await seedCompany('A');
+    b = await seedCompany('B');
+  });
+  afterAll(async () => {
+    await appPool?.end();
+    await pool?.end();
+  });
+
+  describe('route table (a new endpoint without a classification or test fails CI)', () => {
+    it('lists exactly the routes the app serves', () => {
+      expect(listRoutes(app)).toEqual(Object.keys(ROUTE_TABLE).sort());
+    });
+
+    it('every tenant route has an isolation case', () => {
+      const tenantRoutes = Object.keys(ROUTE_TABLE).filter((r) => ROUTE_TABLE[r] === 'tenant');
+      expect(tenantRoutes.filter((r) => !CASES[r])).toEqual([]);
+      expect(Object.keys(CASES).sort()).toEqual(tenantRoutes.sort());
+    });
+  });
+
+  const tenantRoutes = Object.keys(ROUTE_TABLE).filter((r) => ROUTE_TABLE[r] === 'tenant');
+  describe.each(tenantRoutes)('%s', (route) => {
+    it.each(ROLES)("as company A's %s: never sees or changes B", async (role) => {
+      await CASES[route]!(role);
+    });
+  });
+
+  describe('company B is untouched and still sees only itself', () => {
+    it("B's admin lists only B's drivers (none of A's, including any A just created)", async () => {
+      const res = await request(app)
+        .get('/api/v1/company/drivers')
+        .query({ companyId: a.id })
+        .set('Authorization', await bearer(b.admin));
+      expect(res.status).toBe(200);
+      const companies = await pool.query(
+        `SELECT DISTINCT company_id FROM drivers WHERE id = ANY($1::uuid[])`,
+        [(res.body.data as Array<{ id: string }>).map((d) => d.id)],
+      );
+      expect(companies.rows).toEqual([{ company_id: b.id }]);
+    });
+
+    it("B's settings are unchanged", async () => {
+      const res = await request(app)
+        .get('/api/v1/company/settings')
+        .set('Authorization', await bearer(b.admin));
+      expect(res.status).toBe(200);
+      expect(res.body.company).toMatchObject({ id: b.id, name: b.name, slug: b.slug });
+    });
+  });
+
+  describe('platform routes are closed to every company role', () => {
+    const platformRoutes = Object.keys(ROUTE_TABLE).filter((r) => ROUTE_TABLE[r] === 'platform');
+    it.each(platformRoutes)('%s answers 403 to A admin, staff and driver', async (route) => {
+      const [method, path] = route.split(' ') as [string, string];
+      for (const role of ROLES) {
+        const res = await call(method, path, userOf(a, role));
+        expect(res.status, role).toBe(403);
+      }
+    });
+  });
+
+  it('a company role cannot use another membership to switch tenant: two memberships → 403', async () => {
+    // A user in both A and B has no single tenant, so company routes refuse instead of guessing.
+    const both = await newUser();
+    await pool.query(
+      `INSERT INTO company_members (company_id, user_id, role)
+       VALUES ($1, $3, 'COMPANY_ADMIN'), ($2, $3, 'COMPANY_ADMIN')`,
+      [a.id, b.id, both.id],
+    );
+    const res = await request(app)
+      .get('/api/v1/company/drivers')
+      .query({ companyId: b.id })
+      .set('Authorization', await bearer(both.id));
+    expect(res.status).toBe(403);
+    expect(JSON.stringify(res.body)).not.toContain(b.driverId);
+  });
+});
