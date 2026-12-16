@@ -1,6 +1,7 @@
 import type pg from 'pg';
 import type { TenantContext } from '../../types/request.js';
 import { AppError } from '../../utils/appError.js';
+import { recordAudit } from '../audit/audit.js';
 import { generateTemporaryPassword, hashPassword } from '../auth/password.js';
 import type { CreateDriverInput } from './drivers.schemas.js';
 
@@ -103,11 +104,13 @@ export function createDriversService(pool: pg.Pool) {
            VALUES ($1, $2, $3, $4) RETURNING id`,
           [tenant.companyId, userId, input.vehicleType, input.plateNumber ?? null],
         );
-        await client.query(
-          `INSERT INTO audit_logs (actor_user_id, actor_role, company_id, action, target_type, target_id, ip)
-           VALUES ($1, $2, $3, 'driver.created', 'driver', $4, $5)`,
-          [actorUserId, tenant.role, tenant.companyId, driverRows[0]!.id, ctx.ip ?? null],
-        );
+        await recordAudit(client, {
+          action: 'driver.created',
+          actor: { userId: actorUserId, role: tenant.role },
+          companyId: tenant.companyId,
+          target: { type: 'driver', id: driverRows[0]!.id },
+          ip: ctx.ip ?? null,
+        });
         const { rows } = await client.query(`${DRIVER_SELECT} WHERE d.id = $1`, [
           driverRows[0]!.id,
         ]);

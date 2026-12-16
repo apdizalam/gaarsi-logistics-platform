@@ -5,6 +5,7 @@ import type pg from 'pg';
 import { z } from 'zod';
 import { ConfigError, loadConfig, loadDotEnv } from '../config/env.js';
 import { password, phone } from '../modules/auth/auth.schemas.js';
+import { recordAudit } from '../modules/audit/audit.js';
 import { hashPassword } from '../modules/auth/password.js';
 import { createPool } from './pool.js';
 
@@ -78,11 +79,12 @@ export async function seedSuperAdmin(pool: pg.Pool, raw: SuperAdminInput): Promi
       [input.fullName, input.phone, input.email ?? null, passwordHash],
     );
     const userId = rows[0]!.id;
-    await client.query(
-      `INSERT INTO audit_logs (actor_user_id, actor_role, action, target_type, target_id, metadata)
-       VALUES (NULL, NULL, 'admin.super_admin_seeded', 'user', $1, '{"source":"db:seed"}')`,
-      [userId],
-    );
+    await recordAudit(client, {
+      action: 'admin.super_admin_seeded',
+      actor: null,
+      target: { type: 'user', id: userId },
+      metadata: { source: 'db:seed' },
+    });
     await client.query('COMMIT');
     return { outcome: 'created', userId };
   } catch (err) {
