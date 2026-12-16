@@ -14,7 +14,7 @@ import { createTokenService } from '../src/modules/auth/tokens.js';
 import { createCompanyService } from '../src/modules/company/company.service.js';
 import { createDriversService } from '../src/modules/company/drivers.service.js';
 import { createOnboardingService } from '../src/modules/onboarding/onboarding.service.js';
-import { GENEROUS_LIMITS } from './helpers.js';
+import { GENEROUS_LIMITS, newRunId, phoneFactory } from './helpers.js';
 
 const envFile = fileURLToPath(new URL('../../.env', import.meta.url));
 if (!process.env.TEST_DATABASE_URL && existsSync(envFile)) process.loadEnvFile(envFile);
@@ -25,9 +25,9 @@ const tokens = createTokenService({
   refreshSecret: 'test-refresh-secret-that-is-long-enough-12345',
 });
 
-const runId = (Date.now() + 375_000) % 1_000_000;
+const runId = newRunId();
 let seq = 0;
-const newPhone = () => `+25266${String((runId * 100 + ++seq) % 10_000_000).padStart(7, '0')}`;
+const newPhone = phoneFactory('66');
 const HASH = '$argon2id$v=19$m=19456,t=2,p=1$not-a-real-hash-for-tests';
 const ADMIN_PASSWORD = 'platform admin passphrase';
 

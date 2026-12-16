@@ -1,6 +1,7 @@
 import type pg from 'pg';
 import type { AuthContext } from '../../types/request.js';
 import { AppError } from '../../utils/appError.js';
+import { recordAudit, type AuditAction, type Queryable } from '../audit/audit.js';
 import type {
   ChangePasswordInput,
   LoginInput,
@@ -143,17 +144,19 @@ export function createAuthService(pool: pg.Pool, tokens: TokenService) {
     return { status: rows[0]!.status, reason: rows[0]!.status_reason };
   }
 
+  /** Auth events are about the acting user themself. */
   async function audit(
-    client: pg.PoolClient | pg.Pool,
-    action: string,
+    db: Queryable,
+    action: AuditAction,
     actor: { id: string; role: string } | null,
     ctx: RequestContext,
   ) {
-    await client.query(
-      `INSERT INTO audit_logs (actor_user_id, actor_role, action, target_type, target_id, ip)
-       VALUES ($1, $2, $3, 'user', $4, $5)`,
-      [actor?.id ?? null, actor?.role ?? null, action, actor?.id ?? null, ctx.ip ?? null],
-    );
+    await recordAudit(db, {
+      action,
+      actor: actor ? { userId: actor.id, role: actor.role } : null,
+      target: actor ? { type: 'user', id: actor.id } : null,
+      ip: ctx.ip ?? null,
+    });
   }
 
   return {

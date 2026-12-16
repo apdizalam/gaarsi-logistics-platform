@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import type pg from 'pg';
 import { AppError } from '../../utils/appError.js';
+import { recordAudit } from '../audit/audit.js';
 import { hashPassword } from '../auth/password.js';
 import type { RegisterCompanyInput } from './onboarding.schemas.js';
 
@@ -107,11 +108,13 @@ export function createOnboardingService(pool: pg.Pool) {
           `INSERT INTO company_members (company_id, user_id, role) VALUES ($1, $2, 'COMPANY_ADMIN')`,
           [company.id, adminId],
         );
-        await client.query(
-          `INSERT INTO audit_logs (actor_user_id, actor_role, company_id, action, target_type, target_id, ip)
-           VALUES ($1, 'COMPANY_ADMIN', $2, 'company.registered', 'company', $3, $4)`,
-          [adminId, company.id, company.id, ctx.ip ?? null],
-        );
+        await recordAudit(client, {
+          action: 'company.registered',
+          actor: { userId: adminId, role: 'COMPANY_ADMIN' },
+          companyId: company.id,
+          target: { type: 'company', id: company.id },
+          ip: ctx.ip ?? null,
+        });
         await client.query('COMMIT');
         return {
           company,

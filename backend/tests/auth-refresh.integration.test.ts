@@ -7,7 +7,7 @@ import pg from 'pg';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createApp } from '../src/app.js';
-import { GENEROUS_LIMITS } from './helpers.js';
+import { GENEROUS_LIMITS, phoneFactory } from './helpers.js';
 import { migrate } from '../src/db/migrate.js';
 import { createPool } from '../src/db/pool.js';
 import { createAuthService } from '../src/modules/auth/auth.service.js';
@@ -22,9 +22,7 @@ const tokens = createTokenService({
   refreshSecret: 'test-refresh-secret-that-is-long-enough-12345',
 });
 
-const runId = (Date.now() + 500_000) % 1_000_000;
-let seq = 0;
-const newPhone = () => `+25265${String((runId * 100 + ++seq) % 10_000_000).padStart(7, '0')}`;
+const newPhone = phoneFactory('65');
 const PASSWORD = 'refresh test passphrase';
 
 describe.skipIf(!url)('auth: refresh rotation, reuse detection and logout (integration)', () => {
