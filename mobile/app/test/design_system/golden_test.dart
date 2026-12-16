@@ -1,6 +1,8 @@
 @Tags(['golden'])
 library;
 
+import 'dart:io';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gaarsi/core/design/design_system.dart';
@@ -12,8 +14,13 @@ import 'component_sheet.dart';
 /// Golden images of the components (test/design_system/goldens/).
 ///
 /// Text uses Flutter's test font (block glyphs), because the brand fonts are not bundled
-/// yet; the Lucide icon font is loaded so icons render. Update after an intended visual
-/// change with: flutter test --update-goldens test/design_system/golden_test.dart
+/// yet; the Lucide icon font is loaded so icons render.
+///
+/// The images are the Linux (CI) rendering. Windows and macOS anti-alias text edges a little
+/// differently, so on those systems a larger difference is accepted: enough to catch a changed
+/// colour, size or layout of a large element, while CI checks every pill and border closely.
+/// After an intended visual change, take the new images from the "golden-failures" artifact of
+/// the failed Mobile CI run (files ending in _testImage.png) and copy them over goldens/.
 void main() {
   setUpAll(() async {
     final font = FontLoader('packages/lucide_icons_flutter/Lucide')
@@ -107,11 +114,11 @@ void main() {
   });
 }
 
-/// Accepts up to 0.5% differing pixels; anything bigger (a colour, size or layout change) fails.
+/// Accepts up to 0.5% differing pixels on Linux (CI) and 3% elsewhere.
 class _TolerantComparator extends LocalFileComparator {
   _TolerantComparator(super.testFile);
 
-  static const _maxDiff = 0.005;
+  static final _maxDiff = Platform.isLinux ? 0.005 : 0.03;
 
   @override
   Future<bool> compare(Uint8List imageBytes, Uri golden) async {
