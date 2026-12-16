@@ -6,4 +6,4 @@ PostgreSQL + PostGIS.
 - `seeds/` - synthetic demo data only; never real customer data.
 - `documentation/` - schema notes.
 
-Setup: [docs/database-setup-windows.md](../docs/database-setup-windows.md). Migration 001 only checks that PostGIS and PostgreSQL 16+ are present; tables arrive with task 50. The planned design is in the Notion "11 Database Design" page.
+Setup: [docs/database-setup-windows.md](../docs/database-setup-windows.md). Migrations: 001 checks PostGIS and PostgreSQL 16+; 002 creates the identity and tenancy tables (users, companies, company_members, company_settings, drivers, refresh_tokens, audit_logs). Row-level security comes with the tenant isolation task. The planned design is in the Notion "11 Database Design" page.
