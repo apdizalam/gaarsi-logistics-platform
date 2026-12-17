@@ -45,6 +45,7 @@ const ROUTE_TABLE: Record<string, Access> = {
   'GET /api/v1/company/settings': 'tenant',
   'GET /api/v1/company/drivers': 'tenant',
   'POST /api/v1/company/drivers': 'tenant',
+  'PATCH /api/v1/company/drivers/:id': 'tenant',
 };
 
 interface Layer {
@@ -197,9 +198,9 @@ describe.skipIf(!url)('tenant isolation suite (REST, integration)', () => {
     const req =
       method === 'GET'
         ? request(app).get(path)
-        : request(app)
-            .post(path)
-            .send(body ?? {});
+        : (method === 'PATCH' ? request(app).patch(path) : request(app).post(path)).send(
+            body ?? {},
+          );
     const res = await req.query(query).set(headers).set('Authorization', auth);
     expectNoLeak(res, `${method} ${path}`);
     return res;
@@ -265,6 +266,32 @@ describe.skipIf(!url)('tenant isolation suite (REST, integration)', () => {
         [b.id],
       );
       expect(after.rows[0].n).toBe(before.rows[0].n);
+    },
+
+    'PATCH /api/v1/company/drivers/:id': async (role) => {
+      const statusOf = async (driverId: string) =>
+        (
+          await pool.query(
+            `SELECT m.status, d.vehicle_type FROM drivers d JOIN company_members m
+               ON m.user_id = d.user_id AND m.company_id = d.company_id WHERE d.id = $1`,
+            [driverId],
+          )
+        ).rows[0];
+      const bBefore = await statusOf(b.driverId);
+      // B's driver, addressed directly by its id: invisible to A (404 for an admin).
+      const aimed = await call('PATCH', `/api/v1/company/drivers/${b.driverId}`, userOf(a, role), {
+        vehicleType: 'Hijacked',
+        status: 'DISABLED',
+      });
+      expect(aimed.status).toBe(role === 'admin' ? 404 : 403);
+      expect(await statusOf(b.driverId)).toEqual(bBefore);
+
+      // A's own driver: admins may edit it, whatever the query and headers say.
+      const own = await call('PATCH', `/api/v1/company/drivers/${a.driverId}`, userOf(a, role), {
+        vehicleType: 'Motorbike',
+      });
+      expect(own.status).toBe(role === 'admin' ? 200 : 403);
+      if (role === 'admin') expect(own.body.driver.id).toBe(a.driverId);
     },
   };
 
