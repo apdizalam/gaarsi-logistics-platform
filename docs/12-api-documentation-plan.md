@@ -75,21 +75,21 @@
 
 ### Company
 
-| Method          | Path                                      | Purpose                                |
-| --------------- | ----------------------------------------- | -------------------------------------- |
-| POST            | /companies/register                       | Public application                     |
-| GET             | /company/dashboard                        | Summary counts                         |
-| GET/POST        | /company/deliveries                       | List, create on behalf                 |
-| POST            | /company/deliveries/{id}/assign           | Assign or reassign                     |
-| GET             | /company/deliveries/{id}/eligible-drivers | PostGIS ranked list                    |
-| GET/POST/PATCH  | /company/drivers                          | Manage drivers                         |
-| GET             | /company/live                             | Active deliveries and driver positions |
-| GET             | /company/reports/summary                  | Reports; `?format=csv`                 |
-| GET/PATCH       | /company/settings                         | Profile, pricing, rules                |
-| GET/POST/DELETE | /company/staff                            | Staff accounts                         |
-| GET/POST/DELETE | /company/api-keys                         | Integration keys                       |
-| GET             | /company/webhooks/log                     | Webhook attempts                       |
-| GET             | /company/audit-logs                       | Company audit log                      |
+| Method          | Path                                      | Purpose                                 |
+| --------------- | ----------------------------------------- | --------------------------------------- |
+| POST            | /companies/register                       | Public application                      |
+| GET             | /company/dashboard                        | Summary counts                          |
+| GET/POST        | /company/deliveries                       | List, create on behalf                  |
+| POST            | /company/deliveries/{id}/assign           | Assign or reassign                      |
+| GET             | /company/deliveries/{id}/eligible-drivers | PostGIS ranked list                     |
+| GET/POST/PATCH  | /company/drivers                          | Manage drivers                          |
+| GET             | /company/live                             | Active deliveries and driver positions  |
+| GET             | /company/reports/summary                  | Reports; `?format=csv`                  |
+| GET/PATCH       | /company/settings                         | Profile, pricing, rules                 |
+| GET/POST/PATCH  | /company/staff                            | Staff accounts (deactivate, not delete) |
+| GET/POST/DELETE | /company/api-keys                         | Integration keys                        |
+| GET             | /company/webhooks/log                     | Webhook attempts                        |
+| GET             | /company/audit-logs                       | Company audit log                       |
 
 ### Super Admin (`/admin/*`, SUPER_ADMIN only)
 

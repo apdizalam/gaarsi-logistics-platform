@@ -23,8 +23,11 @@ export const AUDIT_ACTIONS = {
   'driver.updated': 'Driver details changed by a Company Admin',
   'driver.deactivated': 'Driver deactivated by a Company Admin; their sessions ended',
   'driver.reactivated': 'Driver reactivated by a Company Admin',
+  'company.settings_updated': 'Company profile, pricing or rules changed by a Company Admin',
+  'staff.created': 'Staff account created by a Company Admin',
   'member.role_changed': 'Company member role changed',
   'member.deactivated': 'Company member deactivated',
+  'member.reactivated': 'Company member reactivated',
   'user.deactivated': 'User account deactivated by a Super Admin',
   'admin.super_admin_seeded': 'First Super Admin created by the seed script',
   // Deliveries and integrations (Phase 04+)
