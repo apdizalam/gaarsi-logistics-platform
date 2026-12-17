@@ -12,7 +12,9 @@ import 'package:gaarsi/features/deliveries/data/deliveries_repository.dart';
 import 'package:gaarsi/features/deliveries/domain/delivery.dart';
 import 'package:gaarsi/features/driver/data/driver_repository.dart';
 import 'package:gaarsi/features/driver/domain/driver_profile.dart';
+import 'package:gaarsi/core/design/widgets/status_pill.dart';
 import 'package:gaarsi/features/health/data/health_repository.dart';
+import 'package:gaarsi/features/history/data/history_repository.dart';
 import 'package:gaarsi/features/new_delivery/data/new_delivery_repository.dart';
 import 'package:gaarsi/features/new_delivery/domain/delivery_draft.dart';
 
@@ -344,6 +346,55 @@ class FakeNewDeliveryRepository implements NewDeliveryRepository {
   }
 }
 
+/// Paginated history without a server: filters [all] by status and search (tracking code,
+/// places or recipient) and pages it [pageSize] at a time, with the index as the cursor.
+/// [next] answers the next call instead, once: an [ApiException] to throw or a [Completer].
+class FakeHistoryRepository implements HistoryRepository {
+  FakeHistoryRepository([this.all = const [], this.pageSize = 20]);
+
+  List<Delivery> all;
+  final int pageSize;
+  Object? next;
+  final List<
+    ({HistoryRole role, DeliveryStatus? status, String search, String? cursor})
+  >
+  calls = [];
+
+  @override
+  Future<DeliveryPage> page(
+    String accessToken,
+    HistoryRole role, {
+    DeliveryStatus? status,
+    String search = '',
+    String? cursor,
+  }) async {
+    calls.add((role: role, status: status, search: search, cursor: cursor));
+    final answer = next;
+    next = null;
+    if (answer is ApiException) throw answer;
+    if (answer is Completer<DeliveryPage>) return answer.future;
+    final q = search.trim().toLowerCase();
+    final matches = [
+      for (final d in all)
+        if ((status == null || d.status == status) &&
+            (q.isEmpty ||
+                [
+                  d.trackingCode,
+                  d.pickupText,
+                  d.dropoffText,
+                  d.recipientName ?? '',
+                ].any((t) => t.toLowerCase().contains(q))))
+          d,
+    ];
+    final start = cursor == null ? 0 : int.parse(cursor);
+    final end = (start + pageSize).clamp(0, matches.length);
+    return DeliveryPage(
+      matches.sublist(start, end),
+      end < matches.length ? '$end' : null,
+    );
+  }
+}
+
 Delivery delivery(
   String id,
   String status, {
@@ -351,6 +402,7 @@ Delivery delivery(
   String from = 'Hargeisa, Koodbuur',
   String to = 'Hargeisa, 26 June',
   String? company = 'Borama Express',
+  String? recipient,
   DateTime? at,
 }) => Delivery.fromJson({
   'id': id,
@@ -360,6 +412,7 @@ Delivery delivery(
   'dropoffText': to,
   'createdAt': (at ?? DateTime.utc(2026, 12, 1)).toIso8601String(),
   'company': ?(company == null ? null : {'name': company}),
+  'recipientName': ?recipient,
 });
 
 List<Override> appOverrides(
@@ -369,7 +422,11 @@ List<Override> appOverrides(
   FakeDeliveriesRepository? deliveries,
   FakeDriverRepository? driver,
   FakeNewDeliveryRepository? newDelivery,
+  FakeHistoryRepository? history,
 }) => [
+  historyRepositoryProvider.overrideWithValue(
+    history ?? FakeHistoryRepository(),
+  ),
   newDeliveryRepositoryProvider.overrideWithValue(
     newDelivery ?? FakeNewDeliveryRepository(),
   ),

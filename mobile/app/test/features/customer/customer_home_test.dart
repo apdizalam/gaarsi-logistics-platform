@@ -221,40 +221,6 @@ void main() {
   });
 
   group('bottom navigation', () {
-    testWidgets('Deliveries tab lists every delivery, newest first', (
-      tester,
-    ) async {
-      final repo = FakeDeliveriesRepository([
-        delivery('older', 'DELIVERED', at: DateTime.utc(2026, 11, 2)),
-        delivery('newest', 'PENDING', at: DateTime.utc(2026, 12, 9)),
-        delivery('middle', 'FAILED', at: DateTime.utc(2026, 12, 1)),
-      ]);
-      await launch(tester, repo);
-      await tester.pumpAndSettle();
-
-      await tester.tap(find.byKey(const Key('nav-deliveries')));
-      await tester.pumpAndSettle();
-      expect(find.byKey(const Key('customer-deliveries')), findsOneWidget);
-      expect(find.text(en.allDeliveries), findsOneWidget);
-
-      final top = [
-        'newest',
-        'middle',
-        'older',
-      ].map((id) => tester.getTopLeft(find.byKey(Key('delivery-$id'))).dy);
-      expect(top.toList(), orderedEquals([...top]..sort()));
-      expect(find.text(en.statusFailed), findsOneWidget);
-    });
-
-    testWidgets('Deliveries tab has its own empty state', (tester) async {
-      await launch(tester, FakeDeliveriesRepository());
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('nav-deliveries')));
-      await tester.pumpAndSettle();
-      expect(find.text(en.noDeliveries), findsOneWidget);
-      expect(find.text(en.noDeliveriesBody), findsOneWidget);
-    });
-
     testWidgets('switching tabs keeps the list instead of reloading it', (
       tester,
     ) async {

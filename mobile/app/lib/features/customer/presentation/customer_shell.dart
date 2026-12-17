@@ -6,6 +6,8 @@ import '../../../core/l10n/l10n.dart';
 import '../../../core/l10n/language_switch.dart';
 
 import '../../profile/presentation/profile_screen.dart';
+import '../../history/data/history_repository.dart';
+import '../../history/presentation/history_screen.dart';
 import 'customer_home_screen.dart';
 
 /// The customer's own shell: Home, Deliveries and Profile.
@@ -24,7 +26,7 @@ class _CustomerShellState extends State<CustomerShell> {
     final l10n = context.l10n;
     final body = switch (_tab) {
       0 => const CustomerHomeScreen(),
-      1 => const CustomerDeliveriesScreen(),
+      1 => const HistoryScreen(role: HistoryRole.customer),
       _ => const ProfileScreen(),
     };
     return Scaffold(
