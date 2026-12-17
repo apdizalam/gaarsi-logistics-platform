@@ -29,6 +29,9 @@ export const AUDIT_ACTIONS = {
   'member.deactivated': 'Company member deactivated',
   'member.reactivated': 'Company member reactivated',
   'user.deactivated': 'User account deactivated by a Super Admin',
+  'user.reactivated': 'User account reactivated by a Super Admin',
+  'user.sessions_revoked': 'All sessions of a user ended by a Super Admin',
+  'config.updated': 'Platform configuration changed by a Super Admin',
   'admin.super_admin_seeded': 'First Super Admin created by the seed script',
   // Deliveries and integrations (Phase 04+)
   'delivery.assigned': 'Driver assigned to a delivery',

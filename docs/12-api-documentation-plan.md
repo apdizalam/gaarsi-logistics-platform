@@ -93,17 +93,18 @@
 
 ### Super Admin (`/admin/*`, SUPER_ADMIN only)
 
-| Method    | Path                           | Purpose                             |
-| --------- | ------------------------------ | ----------------------------------- |
-| GET       | /admin/stats                   | Platform statistics                 |
-| GET       | /admin/companies               | List and filter                     |
-| POST      | /admin/companies/{id}/approve  | Approve                             |
-| POST      | /admin/companies/{id}/reject   | Reject with reason                  |
-| POST      | /admin/companies/{id}/suspend  | Suspend                             |
-| POST      | /admin/companies/{id}/activate | Reactivate                          |
-| GET/PATCH | /admin/users                   | Search, deactivate, revoke sessions |
-| GET/PATCH | /admin/config                  | Platform configuration              |
-| GET       | /admin/audit-logs              | Platform audit log                  |
+| Method    | Path                              | Purpose                             |
+| --------- | --------------------------------- | ----------------------------------- |
+| GET       | /admin/stats                      | Platform statistics                 |
+| GET       | /admin/companies                  | List and filter                     |
+| POST      | /admin/companies/{id}/approve     | Approve                             |
+| POST      | /admin/companies/{id}/reject      | Reject with reason                  |
+| POST      | /admin/companies/{id}/suspend     | Suspend                             |
+| POST      | /admin/companies/{id}/activate    | Reactivate                          |
+| GET/PATCH | /admin/users                      | Search, deactivate, revoke sessions |
+| POST      | /admin/users/{id}/revoke-sessions | End every session of a user         |
+| GET/PATCH | /admin/config                     | Platform configuration              |
+| GET       | /admin/audit-logs                 | Platform audit log                  |
 
 ### AI, notifications, partner, system
 
