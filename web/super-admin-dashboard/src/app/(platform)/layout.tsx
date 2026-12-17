@@ -27,6 +27,21 @@ async function AdminHeader() {
   );
 }
 
+/**
+ * Shown while the sidebar streams in. It reads the current path, which a dynamic page (such as
+ * one company) only knows at request time, so it sits in Suspense.
+ */
+function SidebarPlaceholder() {
+  return (
+    <div
+      aria-hidden
+      className="border-t-4 border-orange bg-navy px-5 pt-6 text-white md:h-screen md:w-64 md:shrink-0"
+    >
+      <p className="font-display text-xl font-extrabold tracking-wide">GAARSI</p>
+    </div>
+  );
+}
+
 function HeaderPlaceholder() {
   return <div aria-hidden className="h-[61px] border-b border-border bg-surface" />;
 }
@@ -44,7 +59,9 @@ export default function PlatformLayout({ children }: LayoutProps<'/'>) {
       >
         Skip to content
       </a>
-      <PlatformNav />
+      <Suspense fallback={<SidebarPlaceholder />}>
+        <PlatformNav />
+      </Suspense>
       <div className="flex min-w-0 flex-1 flex-col">
         <Suspense fallback={<HeaderPlaceholder />}>
           <AdminHeader />
