@@ -3,7 +3,8 @@ import { requireAuth, requireCompanyRole } from '../../middleware/auth.js';
 import type { AuthService } from '../auth/auth.service.js';
 import { validate } from '../../utils/validate.js';
 import type { CompanyService } from './company.service.js';
-import { createDriverSchema } from './drivers.schemas.js';
+import { notFound } from '../../policies/index.js';
+import { createDriverSchema, driverIdSchema, updateDriverSchema } from './drivers.schemas.js';
 import type { DriversService } from './drivers.service.js';
 
 /** Company Dashboard routes. Every route acts on the caller's own company only. */
@@ -35,6 +36,18 @@ export function createCompanyRouter(
     res
       .status(201)
       .json(await drivers.create(req.tenant!, req.auth!.userId, input, { ip: req.ip }));
+  });
+
+  // Edit, deactivate or reactivate a driver: admins only (FR-CMP-04).
+  router.patch('/drivers/:id', requireCompanyRole('COMPANY_ADMIN'), async (req, res) => {
+    const id = driverIdSchema.safeParse(req.params.id);
+    if (!id.success) throw notFound();
+    const input = validate(updateDriverSchema, req.body);
+    res.json({
+      driver: await drivers.update(req.tenant!, req.auth!.userId, id.data, input, {
+        ip: req.ip,
+      }),
+    });
   });
 
   return router;

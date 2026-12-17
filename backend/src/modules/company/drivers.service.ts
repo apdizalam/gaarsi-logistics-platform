@@ -4,7 +4,8 @@ import { AppError } from '../../utils/appError.js';
 import { setScope, withScope } from '../../db/scope.js';
 import { recordAudit } from '../audit/audit.js';
 import { generateTemporaryPassword, hashPassword } from '../auth/password.js';
-import type { CreateDriverInput } from './drivers.schemas.js';
+import { notFound } from '../../policies/index.js';
+import type { CreateDriverInput, UpdateDriverInput } from './drivers.schemas.js';
 
 /** How long a temporary password works before the admin has to issue a new one. */
 export const TEMPORARY_PASSWORD_DAYS = 7;
@@ -124,6 +125,105 @@ export function createDriversService(pool: pg.Pool) {
           temporaryPassword,
           temporaryPasswordExpiresAt: expiresAt.toISOString(),
         };
+      } catch (err) {
+        await client.query('ROLLBACK');
+        throw err;
+      } finally {
+        client.release();
+      }
+    },
+
+    /**
+     * FR-CMP-04: a Company Admin edits or deactivates one of their own drivers. Another
+     * company's driver is invisible (Row-Level Security), so it is a 404 like a missing one.
+     * Deactivating disables the membership, sets the driver offline and ends their sessions
+     * (refresh tokens revoked, access tokens invalidated); their account and history stay.
+     */
+    async update(
+      tenant: TenantContext,
+      actorUserId: string,
+      driverId: string,
+      input: UpdateDriverInput,
+      ctx: { ip?: string } = {},
+    ): Promise<DriverView> {
+      const client = await pool.connect();
+      try {
+        await client.query('BEGIN');
+        await setScope(client, { companyId: tenant.companyId, userId: actorUserId });
+        const found = await client.query(`${DRIVER_SELECT} WHERE d.id = $1 FOR UPDATE OF d`, [
+          driverId,
+        ]);
+        const before = found.rows[0];
+        if (!before) throw notFound();
+        const userId = before.user_id as string;
+        const audit = (
+          action: 'driver.updated' | 'driver.deactivated' | 'driver.reactivated',
+          metadata?: Record<string, unknown>,
+        ) =>
+          recordAudit(client, {
+            action,
+            actor: { userId: actorUserId, role: tenant.role },
+            companyId: tenant.companyId,
+            target: { type: 'driver', id: driverId },
+            metadata,
+            ip: ctx.ip ?? null,
+          });
+
+        const changed: string[] = [];
+        if (input.fullName !== undefined && input.fullName !== before.full_name) {
+          await client.query(`UPDATE users SET full_name = $2, updated_at = now() WHERE id = $1`, [
+            userId,
+            input.fullName,
+          ]);
+          changed.push('fullName');
+        }
+        const vehicleChanged =
+          input.vehicleType !== undefined && input.vehicleType !== before.vehicle_type;
+        const plateChanged =
+          input.plateNumber !== undefined && input.plateNumber !== before.plate_number;
+        if (vehicleChanged || plateChanged) {
+          await client.query(
+            `UPDATE drivers SET vehicle_type = $2, plate_number = $3, updated_at = now()
+             WHERE id = $1`,
+            [
+              driverId,
+              vehicleChanged ? input.vehicleType : before.vehicle_type,
+              plateChanged ? input.plateNumber : before.plate_number,
+            ],
+          );
+          if (vehicleChanged) changed.push('vehicleType');
+          if (plateChanged) changed.push('plateNumber');
+        }
+        if (changed.length) await audit('driver.updated', { fields: changed });
+
+        if (input.status && input.status !== before.membership_status) {
+          await client.query(
+            `UPDATE company_members SET status = $3, updated_at = now()
+             WHERE company_id = $1 AND user_id = $2`,
+            [tenant.companyId, userId, input.status],
+          );
+          if (input.status === 'DISABLED') {
+            await client.query(
+              `UPDATE drivers SET availability = 'OFFLINE', updated_at = now() WHERE id = $1`,
+              [driverId],
+            );
+            await client.query(
+              `UPDATE refresh_tokens SET revoked_at = now()
+               WHERE user_id = $1 AND revoked_at IS NULL`,
+              [userId],
+            );
+            await client.query(`UPDATE users SET token_version = token_version + 1 WHERE id = $1`, [
+              userId,
+            ]);
+            await audit('driver.deactivated');
+          } else {
+            await audit('driver.reactivated');
+          }
+        }
+
+        const { rows } = await client.query(`${DRIVER_SELECT} WHERE d.id = $1`, [driverId]);
+        await client.query('COMMIT');
+        return toView(rows[0]);
       } catch (err) {
         await client.query('ROLLBACK');
         throw err;

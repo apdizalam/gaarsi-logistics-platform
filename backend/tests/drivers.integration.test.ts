@@ -254,6 +254,161 @@ describe.skipIf(!url)('driver accounts and first-login password (integration)', 
     });
   });
 
+  describe('PATCH /company/drivers/:id (edit, deactivate, reactivate)', () => {
+    const patch = async (userId: string, id: string, body: object) =>
+      request(app)
+        .patch(`/api/v1/company/drivers/${id}`)
+        .set('Authorization', await bearer(userId))
+        .send(body);
+
+    const auditCount = async (action: string, driverId: string) =>
+      (
+        await pool.query(
+          `SELECT count(*)::int AS n FROM audit_logs WHERE action = $1 AND target_id = $2`,
+          [action, driverId],
+        )
+      ).rows[0].n as number;
+
+    it('edits name, vehicle and plate, and records what changed', async () => {
+      const { body } = await createDriver(adminA);
+      const res = await patch(adminA, body.driver.id, {
+        fullName: '  Ayaan Warsame ',
+        vehicleType: 'Tuk-tuk',
+        plateNumber: 'BRM 9999',
+      });
+      expect(res.status).toBe(200);
+      expect(res.body.driver).toMatchObject({
+        id: body.driver.id,
+        fullName: 'Ayaan Warsame',
+        phone: body.driver.phone,
+        vehicleType: 'Tuk-tuk',
+        plateNumber: 'BRM 9999',
+        membershipStatus: 'ACTIVE',
+      });
+      const { rows } = await pool.query(
+        `SELECT metadata, company_id, actor_user_id FROM audit_logs
+         WHERE action = 'driver.updated' AND target_id = $1`,
+        [body.driver.id],
+      );
+      expect(rows).toHaveLength(1);
+      expect(rows[0]).toMatchObject({ company_id: companyA, actor_user_id: adminA });
+      expect(rows[0].metadata.fields).toEqual(['fullName', 'vehicleType', 'plateNumber']);
+    });
+
+    it('clears the plate with an empty value, and records nothing when nothing changed', async () => {
+      const { body } = await createDriver(adminA);
+      const cleared = await patch(adminA, body.driver.id, { plateNumber: '' });
+      expect(cleared.status).toBe(200);
+      expect(cleared.body.driver.plateNumber).toBeNull();
+      const same = await patch(adminA, body.driver.id, { vehicleType: 'Motorbike' });
+      expect(same.status).toBe(200);
+      expect(await auditCount('driver.updated', body.driver.id)).toBe(1);
+    });
+
+    it('deactivating ends the driver’s sessions and company access; reactivating restores it', async () => {
+      const { body } = await createDriver(adminA);
+      const { phone } = body.driver;
+      const login = await request(app)
+        .post('/api/v1/auth/login')
+        .send({ phone, password: body.temporaryPassword });
+      expect(login.status).toBe(200);
+      await pool.query(`UPDATE drivers SET availability = 'ONLINE' WHERE id = $1`, [
+        body.driver.id,
+      ]);
+
+      const off = await patch(adminA, body.driver.id, { status: 'DISABLED' });
+      expect(off.status).toBe(200);
+      expect(off.body.driver).toMatchObject({
+        membershipStatus: 'DISABLED',
+        availability: 'OFFLINE',
+      });
+      expect(await auditCount('driver.deactivated', body.driver.id)).toBe(1);
+
+      // The old access and refresh tokens stop working at once.
+      const me = await request(app)
+        .get('/api/v1/me')
+        .set('Authorization', `Bearer ${login.body.accessToken}`);
+      expect(me.status).toBe(401);
+      const refresh = await request(app)
+        .post('/api/v1/auth/refresh')
+        .send({ refreshToken: login.body.refreshToken });
+      expect(refresh.status).toBe(401);
+      // Still listed for the company (history stays), marked as deactivated.
+      const list = await request(app)
+        .get('/api/v1/company/drivers')
+        .set('Authorization', await bearer(adminA));
+      expect(list.body.data.find((d: { id: string }) => d.id === body.driver.id)).toMatchObject({
+        membershipStatus: 'DISABLED',
+      });
+      // A new sign-in carries no company membership, so no driver or company route opens.
+      const again = await request(app)
+        .post('/api/v1/auth/login')
+        .send({ phone, password: body.temporaryPassword });
+      const meAgain = await request(app)
+        .get('/api/v1/me')
+        .set('Authorization', `Bearer ${again.body.accessToken}`);
+      expect(meAgain.body.memberships).toEqual([]);
+
+      const on = await patch(adminA, body.driver.id, { status: 'ACTIVE' });
+      expect(on.status).toBe(200);
+      expect(on.body.driver.membershipStatus).toBe('ACTIVE');
+      expect(await auditCount('driver.reactivated', body.driver.id)).toBe(1);
+      const back = await request(app)
+        .post('/api/v1/auth/login')
+        .send({ phone, password: body.temporaryPassword });
+      const meBack = await request(app)
+        .get('/api/v1/me')
+        .set('Authorization', `Bearer ${back.body.accessToken}`);
+      expect(meBack.body.memberships[0]).toMatchObject({ companyId: companyA, role: 'DRIVER' });
+    });
+
+    it('validates the input (400): unknown fields, the phone, an empty body, bad values', async () => {
+      const { body } = await createDriver(adminA);
+      for (const bad of [
+        {},
+        { phone: '+252630009999' },
+        { companyId: companyA },
+        { fullName: '' },
+        { vehicleType: 'x' },
+        { status: 'DELETED' },
+      ]) {
+        const res = await patch(adminA, body.driver.id, bad);
+        expect(res.status, JSON.stringify(bad)).toBe(400);
+        expect(res.body.error.code).toBe('VALIDATION_ERROR');
+      }
+    });
+
+    it('answers 404 for a missing driver, a malformed id, or another company’s driver', async () => {
+      const companyB = await newCompany();
+      const adminB = await companyUser(companyB, 'COMPANY_ADMIN');
+      const theirs = await createDriver(adminB);
+      for (const id of [
+        '00000000-0000-4000-8000-000000000000',
+        'not-a-uuid',
+        theirs.body.driver.id,
+      ]) {
+        const res = await patch(adminA, id, { status: 'DISABLED' });
+        expect(res.status, id).toBe(404);
+      }
+      const { rows } = await pool.query(
+        `SELECT m.status FROM company_members m JOIN drivers d
+           ON d.user_id = m.user_id AND d.company_id = m.company_id WHERE d.id = $1`,
+        [theirs.body.driver.id],
+      );
+      expect(rows[0].status).toBe('ACTIVE');
+    });
+
+    it('is for Company Admins only: staff and drivers get 403', async () => {
+      const { body } = await createDriver(adminA);
+      const staff = await companyUser(companyA, 'COMPANY_STAFF');
+      const driverUser = await companyUser(companyA, 'DRIVER');
+      for (const userId of [staff, driverUser]) {
+        const res = await patch(userId, body.driver.id, { status: 'DISABLED' });
+        expect(res.status).toBe(403);
+      }
+    });
+  });
+
   describe('first login', () => {
     let phone: string;
     let temporaryPassword: string;
