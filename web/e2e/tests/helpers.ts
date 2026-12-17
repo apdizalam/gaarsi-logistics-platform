@@ -28,6 +28,8 @@ export async function mockStats(request: APIRequestContext) {
     deliveriesCreated?: number;
     settingsSaves?: number;
     companyActions?: number;
+    userActions?: number;
+    configSaves?: number;
   };
 }
 

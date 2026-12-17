@@ -192,6 +192,7 @@ const seedCompanies = () => [
   },
 ];
 let companies = seedCompanies();
+let statsOff = false;
 const companyHistory = new Map();
 const ADMIN_ACTIONS = {
   approve: { from: 'PENDING', to: 'ACTIVE', audit: 'company.approved' },
@@ -362,6 +363,143 @@ const byId = new Map(
   Object.entries(users).map(([phone, u]) => [u.id, Object.assign(u, { phone })]),
 );
 
+// Super Admin platform tools (FR-ADM-05 to 08), like /api/v1/admin/{stats,users,config,
+// audit-logs}. Membership company 'c-1' is Borama Express (BORAMA) in the admin views.
+const seedPeople = () => {
+  for (const [i, u] of Object.values(users).entries()) {
+    Object.assign(u, {
+      status: 'ACTIVE',
+      createdAt: day(1 + i),
+      lastSignInAt: u.id === 'u-pending' ? null : day(10 + i),
+    });
+  }
+};
+seedPeople();
+const CONFIG_DEFAULTS = {
+  'ai.enabled': false,
+  'ai.dailyLimitPerUser': 20,
+  'ai.dailyLimitPlatform': 2000,
+  serviceArea: { south: 8, west: 42.6, north: 11.5, east: 49 },
+  'features.openPool': true,
+  'features.partnerApi': false,
+};
+const CONFIG_LABELS = {
+  'ai.enabled': 'AI features on',
+  'ai.dailyLimitPerUser': 'AI requests per user per day',
+  'ai.dailyLimitPlatform': 'AI requests per day across the platform',
+  serviceArea: 'Supported service area',
+  'features.openPool': 'Companies may use the open pool',
+  'features.partnerApi': 'Partner API and webhooks',
+};
+const AUDIT_ACTIONS = {
+  'auth.login': 'Signed in',
+  'company.registered': 'Company application submitted',
+  'company.approved': 'Company approved',
+  'company.rejected': 'Company application rejected',
+  'company.suspended': 'Company suspended',
+  'company.activated': 'Company reactivated',
+  'driver.created': 'Driver account created',
+  'user.deactivated': 'User account deactivated by a Super Admin',
+  'user.reactivated': 'User account reactivated by a Super Admin',
+  'user.sessions_revoked': 'All sessions of a user ended by a Super Admin',
+  'config.updated': 'Platform configuration changed by a Super Admin',
+};
+let config = {}; // key -> { value, updatedAt, updatedBy }
+let auditLog = [];
+let auditSeq = 0;
+function audit(action, actor, extra = {}) {
+  auditSeq += 1;
+  auditLog.unshift({
+    id: `a0000000-0000-4000-8000-${String(auditSeq).padStart(12, '0')}`,
+    action,
+    createdAt: extra.at ?? new Date().toISOString(),
+    actorRole: actor ? (extra.role ?? actor.platformRole) : null,
+    actor: actor ? { id: actor.id, fullName: actor.fullName, phone: actor.phone } : null,
+    company: extra.company ?? null,
+    targetType: extra.targetType ?? null,
+    targetId: extra.targetId ?? null,
+    metadata: extra.metadata ?? {},
+    ip: null,
+  });
+}
+function seedAudit() {
+  auditLog = [];
+  auditSeq = 0;
+  const borama = { id: BORAMA, name: 'Borama Express' };
+  const hodan = users['+252630000002'];
+  const amina = users['+252630000005'];
+  // 55 sign-ins by Amina Customer, oldest first, so the log has more than one page.
+  for (let i = 55; i >= 1; i--)
+    audit('auth.login', amina, { at: new Date(Date.UTC(2026, 11, 9, 8, 0, 55 - i)).toISOString() });
+  audit('company.registered', hodan, {
+    company: borama,
+    at: day(1),
+    role: 'COMPANY_ADMIN',
+    targetType: 'company',
+    targetId: BORAMA,
+  });
+  audit('company.approved', users['+252630000001'], {
+    company: borama,
+    at: day(2),
+    targetType: 'company',
+    targetId: BORAMA,
+    metadata: { from: 'PENDING' },
+  });
+  audit('driver.created', hodan, {
+    company: borama,
+    at: day(3),
+    role: 'COMPANY_ADMIN',
+    targetType: 'driver',
+    targetId: 'u-driver',
+  });
+  auditLog.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+}
+seedAudit();
+const platformUser = (u) => ({
+  id: u.id,
+  fullName: u.fullName,
+  phone: u.phone,
+  email: null,
+  platformRole: u.platformRole,
+  status: u.status,
+  mustChangePassword: false,
+  createdAt: u.createdAt,
+  lastSignInAt: u.lastSignInAt,
+  memberships: u.memberships.map((m) => ({
+    companyId: m.companyId === 'c-1' ? BORAMA : m.companyId,
+    companyName: m.companyName,
+    companyStatus: m.companyStatus,
+    role: m.role,
+    status: 'ACTIVE',
+  })),
+});
+const sessionsOf = (id) => [...refresh.values()].filter((e) => e.userId === id && !e.used).length;
+function endSessions(id) {
+  for (const [t, uid] of access) if (uid === id) access.delete(t);
+  for (const [t, e] of refresh) if (e.userId === id) refresh.delete(t);
+}
+const configView = () =>
+  Object.keys(CONFIG_DEFAULTS).map((key) => ({
+    key,
+    label: CONFIG_LABELS[key],
+    value: config[key]?.value ?? CONFIG_DEFAULTS[key],
+    isDefault: !config[key],
+    updatedAt: config[key]?.updatedAt ?? null,
+    updatedBy: config[key] ? { fullName: config[key].updatedBy } : null,
+  }));
+const validConfig = {
+  'ai.enabled': (v) => typeof v === 'boolean',
+  'ai.dailyLimitPerUser': (v) => Number.isInteger(v) && v >= 0 && v <= 1000,
+  'ai.dailyLimitPlatform': (v) => Number.isInteger(v) && v >= 0 && v <= 1_000_000,
+  serviceArea: (v) =>
+    v &&
+    [v.south, v.west, v.north, v.east].every(Number.isFinite) &&
+    v.south < v.north &&
+    v.west < v.east,
+  'features.openPool': (v) => typeof v === 'boolean',
+  'features.partnerApi': (v) => typeof v === 'boolean',
+};
+
 let n = 0;
 const access = new Map(); // token -> user id
 const refresh = new Map(); // token -> { userId, used }
@@ -395,7 +533,8 @@ const server = createServer(async (req, res) => {
 
   if (url.pathname === '/api/v1/auth/login' && req.method === 'POST') {
     const u = users[body.phone];
-    if (!u || body.password !== PASSWORD) {
+    // A deactivated account is refused like a wrong password, as in the real API.
+    if (!u || body.password !== PASSWORD || u.status === 'DISABLED') {
       return error(res, 401, 'INVALID_CREDENTIALS', 'Phone number or password is incorrect');
     }
     if (u.pending) {
@@ -413,6 +552,8 @@ const server = createServer(async (req, res) => {
           : 'Your company account has been suspended',
       );
     }
+    u.lastSignInAt = new Date().toISOString();
+    audit('auth.login', u);
     return send(res, 200, { user: { id: u.id }, ...issue(u.id) });
   }
   if (url.pathname === '/api/v1/auth/refresh' && req.method === 'POST') {
@@ -441,6 +582,8 @@ const server = createServer(async (req, res) => {
     const id = access.get(token);
     if (!id) return error(res, 401, 'UNAUTHENTICATED', 'Authentication required');
     const u = byId.get(id);
+    if (u.status === 'DISABLED')
+      return error(res, 401, 'UNAUTHENTICATED', 'Authentication required');
     return send(res, 200, {
       user: {
         id: u.id,
@@ -453,6 +596,151 @@ const server = createServer(async (req, res) => {
       },
       memberships: u.memberships,
     });
+  }
+
+  // Super Admin statistics, users, configuration and audit log.
+  if (/^\/api\/v1\/admin\/(stats|users|config|audit-logs)(\/|$)/.test(url.pathname)) {
+    const token = (req.headers.authorization ?? '').replace(/^Bearer /, '');
+    const me = byId.get(access.get(token));
+    if (!me) return error(res, 401, 'UNAUTHENTICATED', 'Authentication required');
+    if (me.platformRole !== 'SUPER_ADMIN')
+      return error(res, 403, 'FORBIDDEN', 'You do not have access to this');
+    const [, , , , section, id, sub] = url.pathname.split('/');
+    const q = (k) => (url.searchParams.get(k) ?? '').trim();
+
+    if (section === 'stats' && req.method === 'GET') {
+      if (statsOff) return error(res, 503, 'UNAVAILABLE', 'Statistics are unavailable right now.');
+      const count = (st) => companies.filter((c) => c.status === st).length;
+      return send(res, 200, {
+        companies: {
+          PENDING: count('PENDING'),
+          ACTIVE: count('ACTIVE'),
+          SUSPENDED: count('SUSPENDED'),
+          REJECTED: count('REJECTED'),
+        },
+        customers: Object.values(users).filter((x) => x.platformRole === 'CUSTOMER').length,
+        drivers: {
+          total: drivers.length,
+          online: drivers.filter((d) => d.availability === 'ONLINE').length,
+        },
+        deliveriesPerDay: null,
+        aiUsage: null,
+      });
+    }
+
+    if (section === 'users') {
+      if (req.method === 'GET' && !id) {
+        const text = q('q').toLowerCase();
+        const role = q('role');
+        const status = q('status');
+        if (
+          role &&
+          !['CUSTOMER', 'SUPER_ADMIN', 'COMPANY_ADMIN', 'COMPANY_STAFF', 'DRIVER'].includes(role)
+        )
+          return error(res, 400, 'VALIDATION_ERROR', 'role is not valid');
+        const list = Object.values(users)
+          .filter((x) => !text || [x.fullName, x.phone].some((v) => v.toLowerCase().includes(text)))
+          .filter(
+            (x) => !role || x.platformRole === role || x.memberships.some((m) => m.role === role),
+          )
+          .filter((x) => !status || x.status === status)
+          .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+          .map(platformUser);
+        return send(res, 200, { data: list });
+      }
+      const target = byId.get(id);
+      if (!target) return error(res, 404, 'NOT_FOUND', 'Not found');
+      const detailOf = () => ({
+        user: { ...platformUser(target), activeSessions: sessionsOf(id) },
+      });
+      if (req.method === 'GET' && !sub) return send(res, 200, detailOf());
+      const changing =
+        (req.method === 'PATCH' && !sub) || (req.method === 'POST' && sub === 'revoke-sessions');
+      if (!changing) return error(res, 404, 'NOT_FOUND', 'Not found');
+      if (target.id === me.id)
+        return error(res, 409, 'CANNOT_CHANGE_SELF', 'You cannot change your own account here');
+      stats.userActions = (stats.userActions ?? 0) + 1;
+      if (sub === 'revoke-sessions') {
+        audit('user.sessions_revoked', me, {
+          targetType: 'user',
+          targetId: id,
+          metadata: { sessions: sessionsOf(id) },
+        });
+        endSessions(id);
+        return send(res, 200, detailOf());
+      }
+      if (!['ACTIVE', 'DISABLED'].includes(body.status))
+        return error(res, 400, 'VALIDATION_ERROR', 'status is not valid');
+      if (target.status !== body.status) {
+        target.status = body.status;
+        if (body.status === 'DISABLED') endSessions(id);
+        audit(body.status === 'DISABLED' ? 'user.deactivated' : 'user.reactivated', me, {
+          targetType: 'user',
+          targetId: id,
+        });
+      }
+      return send(res, 200, detailOf());
+    }
+
+    if (section === 'config' && !id) {
+      if (req.method === 'GET') return send(res, 200, { data: configView() });
+      if (req.method === 'PATCH') {
+        const keys = Object.keys(body);
+        if (!keys.length || keys.some((k) => !validConfig[k] || !validConfig[k](body[k])))
+          return error(res, 400, 'VALIDATION_ERROR', 'The configuration is not valid');
+        const changes = {};
+        const current = Object.fromEntries(configView().map((c) => [c.key, c.value]));
+        for (const k of keys) {
+          if (JSON.stringify(current[k]) === JSON.stringify(body[k])) continue;
+          changes[k] = { from: current[k], to: body[k] };
+          config[k] = {
+            value: body[k],
+            updatedAt: new Date().toISOString(),
+            updatedBy: me.fullName,
+          };
+        }
+        if (Object.keys(changes).length) {
+          stats.configSaves = (stats.configSaves ?? 0) + 1;
+          audit('config.updated', me, {
+            targetType: 'platform_config',
+            targetId: Object.keys(changes).join(','),
+            metadata: { changes },
+          });
+        }
+        return send(res, 200, { data: configView() });
+      }
+    }
+
+    if (section === 'audit-logs' && !id && req.method === 'GET') {
+      const action = q('action');
+      const actor = q('actor').toLowerCase();
+      const companyId = q('companyId');
+      const from = q('from');
+      const to = q('to');
+      if (action && !/^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)*$/.test(action))
+        return error(res, 400, 'VALIDATION_ERROR', 'action is not an action name');
+      // Whole days in Somaliland time (UTC+3), like the real API.
+      const local = (iso) =>
+        new Date(new Date(iso).getTime() + 3 * 3600e3).toISOString().slice(0, 10);
+      const matches = auditLog.filter(
+        (e) =>
+          (!action || e.action === action || e.action.startsWith(`${action}.`)) &&
+          (!actor ||
+            (e.actor &&
+              [e.actor.fullName, e.actor.phone].some((v) => v.toLowerCase().includes(actor)))) &&
+          (!companyId || e.company?.id === companyId) &&
+          (!from || local(e.createdAt) >= from) &&
+          (!to || local(e.createdAt) <= to),
+      );
+      const start = Number(q('cursor') || 0);
+      const page = matches.slice(start, start + 50);
+      return send(res, 200, {
+        data: page,
+        nextCursor: matches.length > start + 50 ? String(start + 50) : null,
+        actions: AUDIT_ACTIONS,
+      });
+    }
+    return error(res, 404, 'NOT_FOUND', 'Not found');
   }
 
   // Super Admin companies (GET list and one; POST approve, reject, suspend, activate).
@@ -492,6 +780,12 @@ const server = createServer(async (req, res) => {
         `A ${c.status.toLowerCase()} company cannot be changed this way`,
       );
     stats.companyActions = (stats.companyActions ?? 0) + 1;
+    audit(t.audit, u, {
+      company: { id: c.id, name: c.name },
+      targetType: 'company',
+      targetId: c.id,
+      metadata: { from: c.status, ...(needsReason ? { reason: body.reason.trim() } : {}) },
+    });
     c.status = t.to;
     c.statusReason = needsReason ? body.reason.trim() : null;
     if (action === 'approve') c.approvedAt = new Date().toISOString();
@@ -822,7 +1116,17 @@ const server = createServer(async (req, res) => {
       for (const m of u.memberships) m.companyStatus = 'SUSPENDED';
     return send(res, 200, { ok: true });
   }
+  if (url.pathname === '/__test/stats-off') {
+    statsOff = true;
+    return send(res, 200, { ok: true });
+  }
   if (url.pathname === '/__test/reset') {
+    seedPeople();
+    config = {};
+    seedAudit();
+    statsOff = false;
+    stats.userActions = 0;
+    stats.configSaves = 0;
     for (const u of Object.values(users)) for (const m of u.memberships) m.companyStatus = 'ACTIVE';
     company.companyStatus = 'ACTIVE';
     drivers = seedDrivers();

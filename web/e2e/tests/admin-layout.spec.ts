@@ -105,6 +105,13 @@ test('a company session does not open any platform section', async ({ page }) =>
 test('keyboard: Skip to content comes first, then the sidebar links', async ({ page }) => {
   await signIn(page);
   await page.goto('/');
+  // Tab only once the page has finished loading: the sidebar streams in, and a Tab pressed
+  // while it is swapped in loses its place (flaky in CI).
+  await expect(nav(page).getByRole('link', { name: 'Overview' })).toHaveAttribute(
+    'aria-current',
+    'page',
+  );
+  await page.waitForLoadState('networkidle');
   await page.keyboard.press('Tab');
   await expect(page.getByRole('link', { name: 'Skip to content' })).toBeFocused();
   await page.keyboard.press('Tab');
