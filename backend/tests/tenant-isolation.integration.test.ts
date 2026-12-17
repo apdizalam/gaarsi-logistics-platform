@@ -43,6 +43,10 @@ const ROUTE_TABLE: Record<string, Access> = {
   'POST /api/v1/companies/register': 'public',
   'GET /api/v1/admin/stats': 'platform',
   'GET /api/v1/company/settings': 'tenant',
+  'PATCH /api/v1/company/settings': 'tenant',
+  'GET /api/v1/company/staff': 'tenant',
+  'POST /api/v1/company/staff': 'tenant',
+  'PATCH /api/v1/company/staff/:id': 'tenant',
   'GET /api/v1/company/drivers': 'tenant',
   'POST /api/v1/company/drivers': 'tenant',
   'PATCH /api/v1/company/drivers/:id': 'tenant',
@@ -216,6 +220,102 @@ describe.skipIf(!url)('tenant isolation suite (REST, integration)', () => {
       }
       expect(res.status).toBe(200);
       expect(res.body.company.id).toBe(a.id);
+    },
+
+    'PATCH /api/v1/company/settings': async (role) => {
+      const settingsOf = async (companyId: string) =>
+        (
+          await pool.query(
+            `SELECT c.name, s.base_fee, s.assignment_timeout_min FROM companies c
+             JOIN company_settings s ON s.company_id = c.id WHERE c.id = $1`,
+            [companyId],
+          )
+        ).rows[0];
+      const bBefore = await settingsOf(b.id);
+      const aimed = await call('PATCH', '/api/v1/company/settings', userOf(a, role), {
+        baseFee: '9.99',
+        companyId: b.id,
+      });
+      expect(aimed.status).toBe(role === 'admin' ? 400 : 403);
+      const res = await call('PATCH', '/api/v1/company/settings', userOf(a, role), {
+        assignmentTimeoutMin: 11,
+      });
+      if (role !== 'admin') {
+        expect(res.status).toBe(403);
+      } else {
+        expect(res.status).toBe(200);
+        expect(res.body.company.id).toBe(a.id);
+        expect((await settingsOf(a.id)).assignment_timeout_min).toBe(11);
+      }
+      expect(await settingsOf(b.id)).toEqual(bBefore);
+    },
+
+    'GET /api/v1/company/staff': async (role) => {
+      const res = await call('GET', '/api/v1/company/staff', userOf(a, role));
+      if (role !== 'admin') {
+        expect(res.status).toBe(403);
+        return;
+      }
+      expect(res.status).toBe(200);
+      const users = (res.body.data as Array<{ userId: string }>).map((m) => m.userId);
+      expect(users).toEqual(expect.arrayContaining([a.admin, a.staff]));
+      expect(users).not.toContain(b.admin);
+    },
+
+    'POST /api/v1/company/staff': async (role) => {
+      const countB = async () =>
+        (
+          await pool.query(`SELECT count(*)::int AS n FROM company_members WHERE company_id = $1`, [
+            b.id,
+          ])
+        ).rows[0].n;
+      const before = await countB();
+      const aimed = await call('POST', '/api/v1/company/staff', userOf(a, role), {
+        fullName: 'Aimed At B',
+        phone: newPhone(),
+        companyId: b.id,
+      });
+      expect(aimed.status).toBe(role === 'admin' ? 400 : 403);
+      const phone = newPhone();
+      const res = await call('POST', '/api/v1/company/staff', userOf(a, role), {
+        fullName: 'New Staff',
+        phone,
+      });
+      if (role !== 'admin') {
+        expect(res.status).toBe(403);
+      } else {
+        expect(res.status).toBe(201);
+        const created = await pool.query(
+          `SELECT m.company_id FROM company_members m JOIN users u ON u.id = m.user_id
+           WHERE u.phone = $1`,
+          [phone],
+        );
+        expect(created.rows).toEqual([{ company_id: a.id }]);
+      }
+      expect(await countB()).toBe(before);
+    },
+
+    'PATCH /api/v1/company/staff/:id': async (role) => {
+      const membership = async (companyId: string, userId: string) =>
+        (
+          await pool.query(
+            `SELECT id, role, status FROM company_members WHERE company_id = $1 AND user_id = $2`,
+            [companyId, userId],
+          )
+        ).rows[0];
+      const bStaff = await membership(b.id, b.staff);
+      const aimed = await call('PATCH', `/api/v1/company/staff/${bStaff.id}`, userOf(a, role), {
+        role: 'COMPANY_ADMIN',
+        status: 'DISABLED',
+      });
+      expect(aimed.status).toBe(role === 'admin' ? 404 : 403);
+      expect(await membership(b.id, b.staff)).toEqual(bStaff);
+
+      const aStaff = await membership(a.id, a.staff);
+      const own = await call('PATCH', `/api/v1/company/staff/${aStaff.id}`, userOf(a, role), {
+        role: 'COMPANY_STAFF',
+      });
+      expect(own.status).toBe(role === 'admin' ? 200 : 403);
     },
 
     'GET /api/v1/company/drivers': async (role) => {

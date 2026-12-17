@@ -1,14 +1,17 @@
 import type pg from 'pg';
 import type { TenantContext } from '../../types/request.js';
-import { AppError } from '../../utils/appError.js';
 import { setScope, withScope } from '../../db/scope.js';
 import { recordAudit } from '../audit/audit.js';
-import { generateTemporaryPassword, hashPassword } from '../auth/password.js';
 import { notFound } from '../../policies/index.js';
 import type { CreateDriverInput, UpdateDriverInput } from './drivers.schemas.js';
 
-/** How long a temporary password works before the admin has to issue a new one. */
-export const TEMPORARY_PASSWORD_DAYS = 7;
+import {
+  createAccountWithTemporaryPassword,
+  endAllSessions,
+  TEMPORARY_PASSWORD_DAYS,
+} from './accounts.js';
+
+export { TEMPORARY_PASSWORD_DAYS };
 
 export interface DriverView {
   id: string;
@@ -64,41 +67,14 @@ export function createDriversService(pool: pg.Pool) {
       input: CreateDriverInput,
       ctx: { ip?: string } = {},
     ) {
-      const temporaryPassword = generateTemporaryPassword();
-      const passwordHash = await hashPassword(temporaryPassword);
       const client = await pool.connect();
       try {
         await client.query('BEGIN');
         await setScope(client, { companyId: tenant.companyId, userId: actorUserId });
-        let userId: string;
-        let expiresAt: Date;
-        try {
-          const { rows } = await client.query<{ id: string; password_expires_at: Date }>(
-            `INSERT INTO users (full_name, phone, password_hash, platform_role, preferred_language,
-                                must_change_password, password_expires_at)
-             VALUES ($1, $2, $3, 'NONE', $4, true, now() + make_interval(days => $5))
-             RETURNING id, password_expires_at`,
-            [
-              input.fullName,
-              input.phone,
-              passwordHash,
-              input.preferredLanguage ?? 'so',
-              TEMPORARY_PASSWORD_DAYS,
-            ],
-          );
-          userId = rows[0]!.id;
-          expiresAt = rows[0]!.password_expires_at;
-        } catch (err) {
-          const e = err as { code?: string; constraint?: string };
-          if (e.code === '23505' && e.constraint === 'users_phone_key') {
-            throw new AppError(
-              409,
-              'PHONE_IN_USE',
-              'An account with this phone number already exists',
-            );
-          }
-          throw err;
-        }
+        const { userId, temporaryPassword, expiresAt } = await createAccountWithTemporaryPassword(
+          client,
+          input,
+        );
         await client.query(
           `INSERT INTO company_members (company_id, user_id, role) VALUES ($1, $2, 'DRIVER')`,
           [tenant.companyId, userId],
@@ -207,14 +183,7 @@ export function createDriversService(pool: pg.Pool) {
               `UPDATE drivers SET availability = 'OFFLINE', updated_at = now() WHERE id = $1`,
               [driverId],
             );
-            await client.query(
-              `UPDATE refresh_tokens SET revoked_at = now()
-               WHERE user_id = $1 AND revoked_at IS NULL`,
-              [userId],
-            );
-            await client.query(`UPDATE users SET token_version = token_version + 1 WHERE id = $1`, [
-              userId,
-            ]);
+            await endAllSessions(client, userId);
             await audit('driver.deactivated');
           } else {
             await audit('driver.reactivated');
