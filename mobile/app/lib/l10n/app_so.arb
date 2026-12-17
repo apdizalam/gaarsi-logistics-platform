@@ -162,5 +162,19 @@
   "vehicleSaved": "Xogta gaadhiga waa la keydiyay.",
   "tooShort": "Aad bay u gaaban tahay: ugu yaraan {min} xaraf.",
   "logOutConfirmTitle": "Ma ka baxaysaa?",
-  "logOutConfirmBody": "Waxaad u baahan doontaa lambarka taleefankaaga iyo eraygaaga sirta ah si aad mar kale u gasho."
+  "logOutConfirmBody": "Waxaad u baahan doontaa lambarka taleefankaaga iyo eraygaaga sirta ah si aad mar kale u gasho.",
+  "navHistory": "Taariikhda",
+  "historyTitle": "Taariikhda gaarsiinta",
+  "searchLabel": "Raadi",
+  "historySearchHint": "Koodka raadraaca, meesha ama qaataha",
+  "filterAll": "Dhammaan",
+  "noMatches": "Wax gaarsiin ah oo u dhigma ma jiro",
+  "noMatchesBody": "Isku day xaalad kale ama raadin kale.",
+  "clearFilters": "Tirtir shaandheynta",
+  "noDriverHistory": "Weli gaarsiin ma jirto",
+  "noDriverHistoryBody": "Gaarsiinta laguu xilsaaro halkan ayay ku soo bixi doontaa.",
+  "historyLoadingMore": "Wax kale ayaa la soo rarayaa…",
+  "historyMoreFailed": "Gaarsiin kale lama soo rari karin.",
+  "historyEnd": "Taasi waa gaarsiinta oo dhan.",
+  "filterByStatus": "Ku shaandhee xaaladda"
 }

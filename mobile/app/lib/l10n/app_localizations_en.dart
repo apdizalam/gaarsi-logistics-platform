@@ -546,4 +546,47 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get logOutConfirmBody =>
       'You will need your phone number and password to log in again.';
+
+  @override
+  String get navHistory => 'History';
+
+  @override
+  String get historyTitle => 'Delivery history';
+
+  @override
+  String get searchLabel => 'Search';
+
+  @override
+  String get historySearchHint => 'Tracking code, place or recipient';
+
+  @override
+  String get filterAll => 'All';
+
+  @override
+  String get noMatches => 'No deliveries match';
+
+  @override
+  String get noMatchesBody => 'Try another status or search.';
+
+  @override
+  String get clearFilters => 'Clear filters';
+
+  @override
+  String get noDriverHistory => 'No deliveries yet';
+
+  @override
+  String get noDriverHistoryBody =>
+      'Deliveries assigned to you will be listed here.';
+
+  @override
+  String get historyLoadingMore => 'Loading more…';
+
+  @override
+  String get historyMoreFailed => 'Couldn\'t load more deliveries.';
+
+  @override
+  String get historyEnd => 'That\'s every delivery.';
+
+  @override
+  String get filterByStatus => 'Filter by status';
 }

@@ -1072,6 +1072,90 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'You will need your phone number and password to log in again.'**
   String get logOutConfirmBody;
+
+  /// Driver bottom navigation: delivery history tab
+  ///
+  /// In en, this message translates to:
+  /// **'History'**
+  String get navHistory;
+
+  /// Driver history screen heading
+  ///
+  /// In en, this message translates to:
+  /// **'Delivery history'**
+  String get historyTitle;
+
+  /// Label of the history search field
+  ///
+  /// In en, this message translates to:
+  /// **'Search'**
+  String get searchLabel;
+
+  /// Hint in the history search field
+  ///
+  /// In en, this message translates to:
+  /// **'Tracking code, place or recipient'**
+  String get historySearchHint;
+
+  /// Status filter chip showing every status
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get filterAll;
+
+  /// History: nothing matches the filter or search
+  ///
+  /// In en, this message translates to:
+  /// **'No deliveries match'**
+  String get noMatches;
+
+  /// History: help when nothing matches
+  ///
+  /// In en, this message translates to:
+  /// **'Try another status or search.'**
+  String get noMatchesBody;
+
+  /// Button that removes the status filter and search
+  ///
+  /// In en, this message translates to:
+  /// **'Clear filters'**
+  String get clearFilters;
+
+  /// Driver history: empty state title
+  ///
+  /// In en, this message translates to:
+  /// **'No deliveries yet'**
+  String get noDriverHistory;
+
+  /// Driver history: empty state body
+  ///
+  /// In en, this message translates to:
+  /// **'Deliveries assigned to you will be listed here.'**
+  String get noDriverHistoryBody;
+
+  /// History: the next page is loading
+  ///
+  /// In en, this message translates to:
+  /// **'Loading more…'**
+  String get historyLoadingMore;
+
+  /// History: the next page failed
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load more deliveries.'**
+  String get historyMoreFailed;
+
+  /// History: shown under the last page
+  ///
+  /// In en, this message translates to:
+  /// **'That\'s every delivery.'**
+  String get historyEnd;
+
+  /// Accessibility label of the status filter chips
+  ///
+  /// In en, this message translates to:
+  /// **'Filter by status'**
+  String get filterByStatus;
 }
 
 class _AppLocalizationsDelegate

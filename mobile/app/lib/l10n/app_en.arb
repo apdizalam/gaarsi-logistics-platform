@@ -729,5 +729,61 @@
   "logOutConfirmBody": "You will need your phone number and password to log in again.",
   "@logOutConfirmBody": {
     "description": "Body of the log-out confirmation dialog"
+  },
+  "navHistory": "History",
+  "@navHistory": {
+    "description": "Driver bottom navigation: delivery history tab"
+  },
+  "historyTitle": "Delivery history",
+  "@historyTitle": {
+    "description": "Driver history screen heading"
+  },
+  "searchLabel": "Search",
+  "@searchLabel": {
+    "description": "Label of the history search field"
+  },
+  "historySearchHint": "Tracking code, place or recipient",
+  "@historySearchHint": {
+    "description": "Hint in the history search field"
+  },
+  "filterAll": "All",
+  "@filterAll": {
+    "description": "Status filter chip showing every status"
+  },
+  "noMatches": "No deliveries match",
+  "@noMatches": {
+    "description": "History: nothing matches the filter or search"
+  },
+  "noMatchesBody": "Try another status or search.",
+  "@noMatchesBody": {
+    "description": "History: help when nothing matches"
+  },
+  "clearFilters": "Clear filters",
+  "@clearFilters": {
+    "description": "Button that removes the status filter and search"
+  },
+  "noDriverHistory": "No deliveries yet",
+  "@noDriverHistory": {
+    "description": "Driver history: empty state title"
+  },
+  "noDriverHistoryBody": "Deliveries assigned to you will be listed here.",
+  "@noDriverHistoryBody": {
+    "description": "Driver history: empty state body"
+  },
+  "historyLoadingMore": "Loading more…",
+  "@historyLoadingMore": {
+    "description": "History: the next page is loading"
+  },
+  "historyMoreFailed": "Couldn't load more deliveries.",
+  "@historyMoreFailed": {
+    "description": "History: the next page failed"
+  },
+  "historyEnd": "That's every delivery.",
+  "@historyEnd": {
+    "description": "History: shown under the last page"
+  },
+  "filterByStatus": "Filter by status",
+  "@filterByStatus": {
+    "description": "Accessibility label of the status filter chips"
   }
 }

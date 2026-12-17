@@ -552,4 +552,47 @@ class AppLocalizationsSo extends AppLocalizations {
   @override
   String get logOutConfirmBody =>
       'Waxaad u baahan doontaa lambarka taleefankaaga iyo eraygaaga sirta ah si aad mar kale u gasho.';
+
+  @override
+  String get navHistory => 'Taariikhda';
+
+  @override
+  String get historyTitle => 'Taariikhda gaarsiinta';
+
+  @override
+  String get searchLabel => 'Raadi';
+
+  @override
+  String get historySearchHint => 'Koodka raadraaca, meesha ama qaataha';
+
+  @override
+  String get filterAll => 'Dhammaan';
+
+  @override
+  String get noMatches => 'Wax gaarsiin ah oo u dhigma ma jiro';
+
+  @override
+  String get noMatchesBody => 'Isku day xaalad kale ama raadin kale.';
+
+  @override
+  String get clearFilters => 'Tirtir shaandheynta';
+
+  @override
+  String get noDriverHistory => 'Weli gaarsiin ma jirto';
+
+  @override
+  String get noDriverHistoryBody =>
+      'Gaarsiinta laguu xilsaaro halkan ayay ku soo bixi doontaa.';
+
+  @override
+  String get historyLoadingMore => 'Wax kale ayaa la soo rarayaa…';
+
+  @override
+  String get historyMoreFailed => 'Gaarsiin kale lama soo rari karin.';
+
+  @override
+  String get historyEnd => 'Taasi waa gaarsiinta oo dhan.';
+
+  @override
+  String get filterByStatus => 'Ku shaandhee xaaladda';
 }
