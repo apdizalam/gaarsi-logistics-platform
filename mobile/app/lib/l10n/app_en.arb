@@ -664,5 +664,70 @@
   "editRequest": "Back to edit",
   "@editRequest": {
     "description": "Button on the review screen"
+  },
+  "roleCustomer": "Customer account",
+  "@roleCustomer": {
+    "description": "Profile: role line for a customer"
+  },
+  "driverContactNote": "To change your name or phone number, ask your company.",
+  "@driverContactNote": {
+    "description": "Profile: drivers' name and phone are managed by their company"
+  },
+  "vehicleTitle": "Vehicle",
+  "@vehicleTitle": {
+    "description": "Profile: driver's vehicle section heading"
+  },
+  "vehicleTypeLabel": "Vehicle type",
+  "@vehicleTypeLabel": {
+    "description": "Field and row label: kind of vehicle"
+  },
+  "vehicleTypeHint": "For example: motorbike or Probox",
+  "@vehicleTypeHint": {
+    "description": "Hint for the vehicle type field"
+  },
+  "plateLabel": "Plate number",
+  "@plateLabel": {
+    "description": "Field and row label: vehicle plate number"
+  },
+  "plateHint": "Leave empty if your vehicle has no plate.",
+  "@plateHint": {
+    "description": "Helper under the plate field"
+  },
+  "plateNotSet": "Not set",
+  "@plateNotSet": {
+    "description": "Shown when the driver has no plate number saved"
+  },
+  "vehicleLoading": "Loading your vehicle…",
+  "@vehicleLoading": {
+    "description": "Profile: vehicle details are loading"
+  },
+  "vehicleLoadFailed": "We couldn't load your vehicle.",
+  "@vehicleLoadFailed": {
+    "description": "Profile: vehicle details failed to load"
+  },
+  "editVehicle": "Edit vehicle",
+  "@editVehicle": {
+    "description": "Button and screen title to edit vehicle details"
+  },
+  "vehicleSaved": "Vehicle details saved.",
+  "@vehicleSaved": {
+    "description": "Snackbar after saving vehicle details"
+  },
+  "tooShort": "Too short: at least {min} characters.",
+  "@tooShort": {
+    "description": "Validation: text too short",
+    "placeholders": {
+      "min": {
+        "type": "int"
+      }
+    }
+  },
+  "logOutConfirmTitle": "Log out?",
+  "@logOutConfirmTitle": {
+    "description": "Title of the log-out confirmation dialog"
+  },
+  "logOutConfirmBody": "You will need your phone number and password to log in again.",
+  "@logOutConfirmBody": {
+    "description": "Body of the log-out confirmation dialog"
   }
 }

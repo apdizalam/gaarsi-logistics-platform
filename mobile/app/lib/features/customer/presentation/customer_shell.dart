@@ -5,7 +5,7 @@ import '../../../core/design/design_system.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/l10n/language_switch.dart';
 
-import '../../auth/presentation/widgets/profile_panel.dart';
+import '../../profile/presentation/profile_screen.dart';
 import 'customer_home_screen.dart';
 
 /// The customer's own shell: Home, Deliveries and Profile.
@@ -25,7 +25,7 @@ class _CustomerShellState extends State<CustomerShell> {
     final body = switch (_tab) {
       0 => const CustomerHomeScreen(),
       1 => const CustomerDeliveriesScreen(),
-      _ => const ProfilePanel(),
+      _ => const ProfileScreen(),
     };
     return Scaffold(
       key: const Key('customer-shell'),

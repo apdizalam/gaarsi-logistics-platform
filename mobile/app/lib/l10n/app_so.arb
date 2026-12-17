@@ -147,5 +147,20 @@
   "reviewParcel": "Xirmada",
   "reviewNotes": "Qoraal",
   "reviewNextUpdate": "Lacagta shirkadda iyo dirista codsigaagu waxay imanayaan cusboonaysiinta xigta.",
-  "editRequest": "Dib ugu noqo si aad wax uga beddesho"
+  "editRequest": "Dib ugu noqo si aad wax uga beddesho",
+  "roleCustomer": "Akoon macmiil",
+  "driverContactNote": "Si aad u beddesho magacaaga ama lambarka taleefanka, la xiriir shirkaddaada.",
+  "vehicleTitle": "Gaadhiga",
+  "vehicleTypeLabel": "Nooca gaadhiga",
+  "vehicleTypeHint": "Tusaale: mooto ama Probox",
+  "plateLabel": "Lambarka taargada",
+  "plateHint": "Banaan ka dhig haddii gaadhigaagu aanu taargo lahayn.",
+  "plateNotSet": "Lama gelin",
+  "vehicleLoading": "Gaadhigaaga waa la soo rarayaa…",
+  "vehicleLoadFailed": "Gaadhigaaga lama soo rari karin.",
+  "editVehicle": "Wax ka beddel gaadhiga",
+  "vehicleSaved": "Xogta gaadhiga waa la keydiyay.",
+  "tooShort": "Aad bay u gaaban tahay: ugu yaraan {min} xaraf.",
+  "logOutConfirmTitle": "Ma ka baxaysaa?",
+  "logOutConfirmBody": "Waxaad u baahan doontaa lambarka taleefankaaga iyo eraygaaga sirta ah si aad mar kale u gasho."
 }

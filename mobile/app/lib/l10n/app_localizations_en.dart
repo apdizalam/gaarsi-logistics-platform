@@ -497,4 +497,53 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get editRequest => 'Back to edit';
+
+  @override
+  String get roleCustomer => 'Customer account';
+
+  @override
+  String get driverContactNote =>
+      'To change your name or phone number, ask your company.';
+
+  @override
+  String get vehicleTitle => 'Vehicle';
+
+  @override
+  String get vehicleTypeLabel => 'Vehicle type';
+
+  @override
+  String get vehicleTypeHint => 'For example: motorbike or Probox';
+
+  @override
+  String get plateLabel => 'Plate number';
+
+  @override
+  String get plateHint => 'Leave empty if your vehicle has no plate.';
+
+  @override
+  String get plateNotSet => 'Not set';
+
+  @override
+  String get vehicleLoading => 'Loading your vehicle…';
+
+  @override
+  String get vehicleLoadFailed => 'We couldn\'t load your vehicle.';
+
+  @override
+  String get editVehicle => 'Edit vehicle';
+
+  @override
+  String get vehicleSaved => 'Vehicle details saved.';
+
+  @override
+  String tooShort(int min) {
+    return 'Too short: at least $min characters.';
+  }
+
+  @override
+  String get logOutConfirmTitle => 'Log out?';
+
+  @override
+  String get logOutConfirmBody =>
+      'You will need your phone number and password to log in again.';
 }

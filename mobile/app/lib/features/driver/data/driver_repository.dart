@@ -6,6 +6,7 @@ import '../../../core/network/api_errors.dart';
 import '../../auth/domain/auth_models.dart';
 import '../../deliveries/data/deliveries_repository.dart';
 import '../../deliveries/domain/delivery.dart';
+import '../domain/driver_profile.dart';
 
 /// The driver's endpoints (doc 12, "Driver"). Every method throws [ApiException].
 class DriverRepository {
@@ -39,6 +40,37 @@ class DriverRepository {
         throw const FormatException('No availability in the response');
       }
       return saved == 'ONLINE';
+    } on DioException catch (e) {
+      throw apiExceptionFrom(e);
+    }
+  }
+
+  /// The driver's own record: vehicle type and plate (FR-DRV-02).
+  Future<DriverProfile> profile(String accessToken) async {
+    try {
+      final res = await _dio.get<Map<String, dynamic>>(
+        '/api/v1/driver/me',
+        options: bearer(accessToken),
+      );
+      return DriverProfile.fromResponse(res.data);
+    } on DioException catch (e) {
+      throw apiExceptionFrom(e);
+    }
+  }
+
+  /// Saves the vehicle details; an empty plate clears it. Returns what the backend saved.
+  Future<DriverProfile> updateVehicle(
+    String accessToken, {
+    required String vehicleType,
+    String? plateNumber,
+  }) async {
+    try {
+      final res = await _dio.patch<Map<String, dynamic>>(
+        '/api/v1/driver/me',
+        data: {'vehicleType': vehicleType, 'plateNumber': plateNumber},
+        options: bearer(accessToken),
+      );
+      return DriverProfile.fromResponse(res.data);
     } on DioException catch (e) {
       throw apiExceptionFrom(e);
     }

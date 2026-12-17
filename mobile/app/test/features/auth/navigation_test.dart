@@ -196,6 +196,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('profile-logout')));
     await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('logout-confirm')));
+    await tester.pumpAndSettle();
     expect(find.byKey(const Key('welcome-login')), findsOneWidget);
     expect(store.token, isNull);
     await goTo(tester, c, Routes.customer);

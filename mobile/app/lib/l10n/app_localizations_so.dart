@@ -502,4 +502,54 @@ class AppLocalizationsSo extends AppLocalizations {
 
   @override
   String get editRequest => 'Dib ugu noqo si aad wax uga beddesho';
+
+  @override
+  String get roleCustomer => 'Akoon macmiil';
+
+  @override
+  String get driverContactNote =>
+      'Si aad u beddesho magacaaga ama lambarka taleefanka, la xiriir shirkaddaada.';
+
+  @override
+  String get vehicleTitle => 'Gaadhiga';
+
+  @override
+  String get vehicleTypeLabel => 'Nooca gaadhiga';
+
+  @override
+  String get vehicleTypeHint => 'Tusaale: mooto ama Probox';
+
+  @override
+  String get plateLabel => 'Lambarka taargada';
+
+  @override
+  String get plateHint =>
+      'Banaan ka dhig haddii gaadhigaagu aanu taargo lahayn.';
+
+  @override
+  String get plateNotSet => 'Lama gelin';
+
+  @override
+  String get vehicleLoading => 'Gaadhigaaga waa la soo rarayaa…';
+
+  @override
+  String get vehicleLoadFailed => 'Gaadhigaaga lama soo rari karin.';
+
+  @override
+  String get editVehicle => 'Wax ka beddel gaadhiga';
+
+  @override
+  String get vehicleSaved => 'Xogta gaadhiga waa la keydiyay.';
+
+  @override
+  String tooShort(int min) {
+    return 'Aad bay u gaaban tahay: ugu yaraan $min xaraf.';
+  }
+
+  @override
+  String get logOutConfirmTitle => 'Ma ka baxaysaa?';
+
+  @override
+  String get logOutConfirmBody =>
+      'Waxaad u baahan doontaa lambarka taleefankaaga iyo eraygaaga sirta ah si aad mar kale u gasho.';
 }

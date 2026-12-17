@@ -11,6 +11,7 @@ import 'package:gaarsi/features/auth/domain/auth_models.dart';
 import 'package:gaarsi/features/deliveries/data/deliveries_repository.dart';
 import 'package:gaarsi/features/deliveries/domain/delivery.dart';
 import 'package:gaarsi/features/driver/data/driver_repository.dart';
+import 'package:gaarsi/features/driver/domain/driver_profile.dart';
 import 'package:gaarsi/features/health/data/health_repository.dart';
 import 'package:gaarsi/features/new_delivery/data/new_delivery_repository.dart';
 import 'package:gaarsi/features/new_delivery/domain/delivery_draft.dart';
@@ -225,8 +226,20 @@ class FakeDriverRepository implements DriverRepository {
 
   Object nextJobs;
   Object? nextAvailability;
+
+  /// What GET /driver/me answers: a [DriverProfile], an [ApiException] or a [Completer].
+  Object nextProfile = const DriverProfile(
+    vehicleType: 'Motorbike',
+    plateNumber: 'SL-12345',
+  );
+
+  /// What PATCH /driver/me answers: null (save what was sent), an [ApiException] or a
+  /// [Completer].
+  Object? nextUpdate;
   final List<String> jobTokens = [];
   final List<bool> availabilityRequests = [];
+  int profileCalls = 0;
+  final List<(String, String?)> vehicleUpdates = [];
 
   @override
   Future<List<Delivery>> jobs(String accessToken) async {
@@ -247,6 +260,32 @@ class FakeDriverRepository implements DriverRepository {
       final ApiException e => throw e,
       final Completer<bool> c => c.future,
       _ => throw StateError('unexpected $nextAvailability'),
+    };
+  }
+
+  @override
+  Future<DriverProfile> profile(String accessToken) async {
+    profileCalls++;
+    return switch (nextProfile) {
+      final DriverProfile p => p,
+      final ApiException e => throw e,
+      final Completer<DriverProfile> c => c.future,
+      _ => throw StateError('unexpected $nextProfile'),
+    };
+  }
+
+  @override
+  Future<DriverProfile> updateVehicle(
+    String accessToken, {
+    required String vehicleType,
+    String? plateNumber,
+  }) async {
+    vehicleUpdates.add((vehicleType, plateNumber));
+    return switch (nextUpdate) {
+      null => DriverProfile(vehicleType: vehicleType, plateNumber: plateNumber),
+      final ApiException e => throw e,
+      final Completer<DriverProfile> c => c.future,
+      _ => throw StateError('unexpected $nextUpdate'),
     };
   }
 }
