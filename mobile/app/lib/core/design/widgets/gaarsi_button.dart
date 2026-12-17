@@ -85,7 +85,7 @@ class GaarsiButton extends StatelessWidget {
             child: CircularProgressIndicator(strokeWidth: 2),
           ),
           const SizedBox(width: GaarsiSpacing.sm),
-          Text(label, style: GaarsiTypography.button),
+          Flexible(child: Text(label, style: GaarsiTypography.button)),
         ],
       );
     }
@@ -95,7 +95,8 @@ class GaarsiButton extends StatelessWidget {
       children: [
         Icon(icon, size: GaarsiSizes.iconMedium),
         const SizedBox(width: GaarsiSpacing.sm),
-        Text(label),
+        // A long label (Somali is often longer) wraps instead of overflowing.
+        Flexible(child: Text(label, textAlign: TextAlign.center)),
       ],
     );
   }

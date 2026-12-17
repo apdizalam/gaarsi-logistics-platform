@@ -97,4 +97,46 @@ void main() {
       ),
     );
   });
+  test('profile reads GET /api/v1/driver/me', () async {
+    final seen = <RequestOptions>[];
+    final repo = DriverRepository(
+      _fakeDio(200, {
+        'driver': {'vehicleType': 'Motorbike', 'plateNumber': 'SL-1'},
+      }, seen),
+    );
+    final p = await repo.profile('tok');
+    expect(seen.single.method, 'GET');
+    expect(seen.single.path, '/api/v1/driver/me');
+    expect(seen.single.headers['Authorization'], 'Bearer tok');
+    expect(p.vehicleType, 'Motorbike');
+    expect(p.plateNumber, 'SL-1');
+  });
+
+  test('updateVehicle sends PATCH /api/v1/driver/me', () async {
+    final seen = <RequestOptions>[];
+    final repo = DriverRepository(
+      _fakeDio(200, {
+        'driver': {'vehicleType': 'Probox', 'plateNumber': null},
+      }, seen),
+    );
+    final p = await repo.updateVehicle('tok', vehicleType: 'Probox');
+    expect(seen.single.method, 'PATCH');
+    expect(seen.single.path, '/api/v1/driver/me');
+    expect(seen.single.data, {'vehicleType': 'Probox', 'plateNumber': null});
+    expect(p.plateNumber, isNull);
+  });
+
+  test('profile errors keep their code', () async {
+    final repo = DriverRepository(
+      _fakeDio(400, {
+        'error': {'code': 'VALIDATION_ERROR', 'message': 'bad'},
+      }, []),
+    );
+    await expectLater(
+      repo.updateVehicle('tok', vehicleType: 'x'),
+      throwsA(
+        isA<ApiException>().having((e) => e.code, 'code', 'VALIDATION_ERROR'),
+      ),
+    );
+  });
 }

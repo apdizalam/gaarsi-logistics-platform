@@ -982,6 +982,96 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Back to edit'**
   String get editRequest;
+
+  /// Profile: role line for a customer
+  ///
+  /// In en, this message translates to:
+  /// **'Customer account'**
+  String get roleCustomer;
+
+  /// Profile: drivers' name and phone are managed by their company
+  ///
+  /// In en, this message translates to:
+  /// **'To change your name or phone number, ask your company.'**
+  String get driverContactNote;
+
+  /// Profile: driver's vehicle section heading
+  ///
+  /// In en, this message translates to:
+  /// **'Vehicle'**
+  String get vehicleTitle;
+
+  /// Field and row label: kind of vehicle
+  ///
+  /// In en, this message translates to:
+  /// **'Vehicle type'**
+  String get vehicleTypeLabel;
+
+  /// Hint for the vehicle type field
+  ///
+  /// In en, this message translates to:
+  /// **'For example: motorbike or Probox'**
+  String get vehicleTypeHint;
+
+  /// Field and row label: vehicle plate number
+  ///
+  /// In en, this message translates to:
+  /// **'Plate number'**
+  String get plateLabel;
+
+  /// Helper under the plate field
+  ///
+  /// In en, this message translates to:
+  /// **'Leave empty if your vehicle has no plate.'**
+  String get plateHint;
+
+  /// Shown when the driver has no plate number saved
+  ///
+  /// In en, this message translates to:
+  /// **'Not set'**
+  String get plateNotSet;
+
+  /// Profile: vehicle details are loading
+  ///
+  /// In en, this message translates to:
+  /// **'Loading your vehicle…'**
+  String get vehicleLoading;
+
+  /// Profile: vehicle details failed to load
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t load your vehicle.'**
+  String get vehicleLoadFailed;
+
+  /// Button and screen title to edit vehicle details
+  ///
+  /// In en, this message translates to:
+  /// **'Edit vehicle'**
+  String get editVehicle;
+
+  /// Snackbar after saving vehicle details
+  ///
+  /// In en, this message translates to:
+  /// **'Vehicle details saved.'**
+  String get vehicleSaved;
+
+  /// Validation: text too short
+  ///
+  /// In en, this message translates to:
+  /// **'Too short: at least {min} characters.'**
+  String tooShort(int min);
+
+  /// Title of the log-out confirmation dialog
+  ///
+  /// In en, this message translates to:
+  /// **'Log out?'**
+  String get logOutConfirmTitle;
+
+  /// Body of the log-out confirmation dialog
+  ///
+  /// In en, this message translates to:
+  /// **'You will need your phone number and password to log in again.'**
+  String get logOutConfirmBody;
 }
 
 class _AppLocalizationsDelegate

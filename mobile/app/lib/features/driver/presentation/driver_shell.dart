@@ -1,43 +1,29 @@
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/design/design_system.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/l10n/language_switch.dart';
-import '../../auth/application/auth_controller.dart';
-import '../../auth/presentation/widgets/profile_panel.dart';
+import '../../profile/presentation/profile_screen.dart';
 import 'driver_home_screen.dart';
 
-/// The driver's own shell: Jobs (home) and Profile (with their company).
-class DriverShell extends ConsumerStatefulWidget {
+/// The driver's own shell: Jobs (home) and Profile (company and vehicle).
+class DriverShell extends StatefulWidget {
   const DriverShell({super.key});
 
   @override
-  ConsumerState<DriverShell> createState() => _DriverShellState();
+  State<DriverShell> createState() => _DriverShellState();
 }
 
-class _DriverShellState extends ConsumerState<DriverShell> {
+class _DriverShellState extends State<DriverShell> {
   int _tab = 0;
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final auth = ref.watch(authControllerProvider);
-    final companies = auth is SignedIn
-        ? auth.user.memberships
-              .where((m) => m.role == 'DRIVER')
-              .map((m) => m.companyName)
-              .join(', ')
-        : '';
     final body = switch (_tab) {
       0 => const DriverHomeScreen(),
-      _ => ProfilePanel(
-        extra: [
-          const SizedBox(height: GaarsiSpacing.lg),
-          Text(l10n.driverFor(companies)),
-        ],
-      ),
+      _ => const ProfileScreen(driver: true),
     };
     return Scaffold(
       key: const Key('driver-shell'),
