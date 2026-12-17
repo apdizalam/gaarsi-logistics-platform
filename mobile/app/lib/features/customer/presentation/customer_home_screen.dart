@@ -37,7 +37,7 @@ class CustomerHomeScreen extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    l10n.customerGreeting(firstName),
+                    l10n.greeting(firstName),
                     style: GaarsiTypography.h2.copyWith(
                       color: GaarsiColors.navy,
                     ),

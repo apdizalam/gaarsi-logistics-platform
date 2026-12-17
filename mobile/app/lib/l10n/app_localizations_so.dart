@@ -187,10 +187,6 @@ class AppLocalizationsSo extends AppLocalizations {
   String get navAssignments => 'Hawlaha';
 
   @override
-  String get driverSoon =>
-      'Halkan ka shaqo bilow oo ka hel hawlaha gaarsiinta (dhowaan).';
-
-  @override
   String driverFor(String companies) {
     return 'Darawalka $companies';
   }
@@ -228,7 +224,7 @@ class AppLocalizationsSo extends AppLocalizations {
   String get driverAppBar => 'GAARSI Darawal';
 
   @override
-  String customerGreeting(String name) {
+  String greeting(String name) {
     return 'Soo dhawoow, $name';
   }
 
@@ -281,4 +277,46 @@ class AppLocalizationsSo extends AppLocalizations {
 
   @override
   String get deliveryTo => 'Ku';
+
+  @override
+  String get availabilityOnline => 'Waad khadka ku jirtaa';
+
+  @override
+  String get availabilityOnlineBody =>
+      'Shirkaddaadu way kuu soo diri kartaa shaqooyin cusub.';
+
+  @override
+  String get availabilityOffline => 'Khadka kama jirtid';
+
+  @override
+  String get availabilityOfflineBody =>
+      'Khadka gal si aad shaqooyin cusub u hesho.';
+
+  @override
+  String get availabilitySwitch => 'Diyaar u ah shaqooyin';
+
+  @override
+  String availabilityFailed(String reason) {
+    return 'Xaaladdaada lama beddeli karin. $reason';
+  }
+
+  @override
+  String get todaysJobs => 'Shaqooyinka maanta';
+
+  @override
+  String get jobsLoading => 'Shaqooyinkaaga waa la soo rarayaa...';
+
+  @override
+  String get jobsLoadFailed => 'Lama soo rari karin shaqooyinkaaga.';
+
+  @override
+  String get noJobs => 'Hadda shaqo ma jirto';
+
+  @override
+  String get noJobsOnlineBody =>
+      'Shaqooyinka cusub ee shirkaddaadu halkan ayay ka soo muuqan doonaan.';
+
+  @override
+  String get noJobsOfflineBody =>
+      'Khadka gal si aad u bilowdo helitaanka shaqooyinka.';
 }

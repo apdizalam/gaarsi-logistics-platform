@@ -7,8 +7,9 @@ import '../../../core/l10n/l10n.dart';
 import '../../../core/l10n/language_switch.dart';
 import '../../auth/application/auth_controller.dart';
 import '../../auth/presentation/widgets/profile_panel.dart';
+import 'driver_home_screen.dart';
 
-/// The driver's own shell: Assignments and Profile (with their company).
+/// The driver's own shell: Jobs (home) and Profile (with their company).
 class DriverShell extends ConsumerStatefulWidget {
   const DriverShell({super.key});
 
@@ -30,7 +31,7 @@ class _DriverShellState extends ConsumerState<DriverShell> {
               .join(', ')
         : '';
     final body = switch (_tab) {
-      0 => ComingSoon(l10n.driverSoon),
+      0 => const DriverHomeScreen(),
       _ => ProfilePanel(
         extra: [
           const SizedBox(height: GaarsiSpacing.lg),
@@ -49,8 +50,16 @@ class _DriverShellState extends ConsumerState<DriverShell> {
         selectedIndex: _tab,
         onSelected: (i) => setState(() => _tab = i),
         items: [
-          GaarsiNavItem(icon: LucideIcons.truck, label: l10n.navAssignments),
-          GaarsiNavItem(icon: LucideIcons.user, label: l10n.navProfile),
+          GaarsiNavItem(
+            key: const Key('nav-jobs'),
+            icon: LucideIcons.truck,
+            label: l10n.navAssignments,
+          ),
+          GaarsiNavItem(
+            key: const Key('nav-profile'),
+            icon: LucideIcons.user,
+            label: l10n.navProfile,
+          ),
         ],
       ),
     );

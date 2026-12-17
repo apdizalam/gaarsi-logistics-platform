@@ -227,10 +227,6 @@
   "@navAssignments": {
     "description": "Driver tab"
   },
-  "driverSoon": "Go online and receive delivery assignments here (coming soon).",
-  "@driverSoon": {
-    "description": "Placeholder"
-  },
   "driverFor": "Driver for {companies}",
   "@driverFor": {
     "description": "Company (or companies) the driver works for",
@@ -285,9 +281,9 @@
   "@driverAppBar": {
     "description": "App bar title of the driver shell"
   },
-  "customerGreeting": "Hello, {name}",
-  "@customerGreeting": {
-    "description": "Home screen greeting",
+  "greeting": "Hello, {name}",
+  "@greeting": {
+    "description": "Greeting at the top of the customer and driver home screens",
     "placeholders": {
       "name": {
         "type": "String"
@@ -367,5 +363,59 @@
   "deliveryTo": "To",
   "@deliveryTo": {
     "description": "Label before the destination"
+  },
+  "availabilityOnline": "You are online",
+  "@availabilityOnline": {
+    "description": "Driver status title when online"
+  },
+  "availabilityOnlineBody": "Your company can send you new jobs.",
+  "@availabilityOnlineBody": {
+    "description": "Driver status text when online"
+  },
+  "availabilityOffline": "You are offline",
+  "@availabilityOffline": {
+    "description": "Driver status title when offline"
+  },
+  "availabilityOfflineBody": "Go online to receive new jobs.",
+  "@availabilityOfflineBody": {
+    "description": "Driver status text when offline"
+  },
+  "availabilitySwitch": "Available for jobs",
+  "@availabilitySwitch": {
+    "description": "Screen reader label of the online/offline switch"
+  },
+  "availabilityFailed": "Could not change your status. {reason}",
+  "@availabilityFailed": {
+    "description": "Shown when going online or offline fails",
+    "placeholders": {
+      "reason": {
+        "type": "String",
+        "description": "Why it failed, e.g. no connection"
+      }
+    }
+  },
+  "todaysJobs": "Today's jobs",
+  "@todaysJobs": {
+    "description": "Driver home section heading"
+  },
+  "jobsLoading": "Loading your jobs...",
+  "@jobsLoading": {
+    "description": "Loading state of the job list"
+  },
+  "jobsLoadFailed": "Could not load your jobs.",
+  "@jobsLoadFailed": {
+    "description": "Error state of the job list"
+  },
+  "noJobs": "No jobs right now",
+  "@noJobs": {
+    "description": "Empty job list title"
+  },
+  "noJobsOnlineBody": "New jobs from your company will appear here.",
+  "@noJobsOnlineBody": {
+    "description": "Empty job list text while online"
+  },
+  "noJobsOfflineBody": "Go online to start receiving jobs.",
+  "@noJobsOfflineBody": {
+    "description": "Empty job list text while offline"
   }
 }

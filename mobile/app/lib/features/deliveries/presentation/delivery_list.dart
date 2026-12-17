@@ -152,18 +152,31 @@ class ListMessage extends StatelessWidget {
   );
 }
 
-/// A delivery list with its loading, error and empty states, as slivers.
+/// A delivery list with its loading, error and empty states, as slivers. The customer's
+/// lists use the defaults; the driver's job list passes its own texts and [onRetry].
 class DeliveryListSlivers extends ConsumerWidget {
   const DeliveryListSlivers({
     super.key,
     required this.deliveries,
     required this.emptyTitle,
     required this.emptyBody,
+    this.loadingText,
+    this.errorTitle,
+    this.onRetry,
   });
 
   final AsyncValue<List<Delivery>> deliveries;
   final String emptyTitle;
   final String emptyBody;
+
+  /// Defaults to "Loading your deliveries...".
+  final String? loadingText;
+
+  /// Defaults to "Could not load your deliveries.".
+  final String? errorTitle;
+
+  /// Defaults to reloading the customer's deliveries.
+  final VoidCallback? onRetry;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -191,7 +204,7 @@ class DeliveryListSlivers extends ConsumerWidget {
           key: const Key('deliveries-error'),
           icon: LucideIcons.cloudOff,
           iconColor: GaarsiColors.errorText,
-          title: l10n.deliveriesLoadFailed,
+          title: errorTitle ?? l10n.deliveriesLoadFailed,
           body: messageFor(l10n, error),
           action: GaarsiButton(
             key: const Key('deliveries-retry'),
@@ -199,7 +212,7 @@ class DeliveryListSlivers extends ConsumerWidget {
             icon: LucideIcons.refreshCw,
             variant: GaarsiButtonVariant.secondary,
             expand: false,
-            onPressed: () => ref.invalidate(myDeliveriesProvider),
+            onPressed: onRetry ?? () => ref.invalidate(myDeliveriesProvider),
           ),
         ),
       ),
@@ -215,7 +228,7 @@ class DeliveryListSlivers extends ConsumerWidget {
         const CircularProgressIndicator(),
         const SizedBox(height: GaarsiSpacing.md),
         Text(
-          l10n.deliveriesLoading,
+          loadingText ?? l10n.deliveriesLoading,
           style: GaarsiTypography.bodySmall.copyWith(
             color: GaarsiColors.slate600,
           ),
