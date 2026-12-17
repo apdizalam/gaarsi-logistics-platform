@@ -6,7 +6,7 @@ import { listDrivers, type Driver } from '../../../lib/drivers';
 import { currentUser } from '../../../lib/session';
 import { PageHeading } from '../section-page';
 import { AccountBadge, AvailabilityBadge } from './driver-badges';
-import { linkButton } from './link-button';
+import { linkButton } from '../link-button';
 
 export const metadata = { title: 'Drivers' };
 

@@ -69,6 +69,135 @@ const seedDrivers = () => [
   },
 ];
 let drivers = seedDrivers();
+
+// Company deliveries: the contract the dashboard is built against (doc 12) until the real
+// endpoints land (Notion tasks 60-63). 23 seeded deliveries, so the list has two pages.
+const PLACES = [
+  ['Hargeisa Market', 9.5616, 44.0651],
+  ['Jigjiga Yar', 9.5802, 44.0553],
+  ['26 June District', 9.5521, 44.0712],
+  ['Airport Road', 9.5181, 44.0887],
+  ['New Hargeisa', 9.5402, 44.1025],
+];
+const STATUSES = [
+  'PENDING',
+  'ASSIGNED',
+  'ACCEPTED',
+  'PICKED_UP',
+  'IN_TRANSIT',
+  'DELIVERED',
+  'FAILED',
+  'CANCELLED',
+];
+const LIFECYCLE = ['PENDING', 'ASSIGNED', 'ACCEPTED', 'PICKED_UP', 'IN_TRANSIT', 'DELIVERED'];
+const metres = (a, b) => {
+  const r = (x) => (x * Math.PI) / 180;
+  const h =
+    Math.sin(r(b.lat - a.lat) / 2) ** 2 +
+    Math.cos(r(a.lat)) * Math.cos(r(b.lat)) * Math.sin(r(b.lng - a.lng) / 2) ** 2;
+  return Math.round(2 * 6371000 * Math.asin(Math.sqrt(h)));
+};
+const fee = (m) => (1.5 + 0.5 * (m / 1000)).toFixed(2);
+const staffActor = { fullName: 'Ali Staff', role: 'COMPANY_STAFF' };
+function eventsFor(status, start) {
+  const path =
+    status === 'CANCELLED'
+      ? ['PENDING', 'CANCELLED']
+      : status === 'FAILED'
+        ? ['PENDING', 'ASSIGNED', 'ACCEPTED', 'PICKED_UP', 'FAILED']
+        : LIFECYCLE.slice(0, LIFECYCLE.indexOf(status) + 1);
+  return path.map((to, i) => ({
+    id: `e-${start}-${i}`,
+    fromStatus: i === 0 ? null : path[i - 1],
+    toStatus: to,
+    createdAt: new Date(start + i * 600_000).toISOString(),
+    actor:
+      i === 0
+        ? { fullName: 'Amina Customer', role: 'CUSTOMER' }
+        : ['ASSIGNED', 'CANCELLED'].includes(to)
+          ? staffActor
+          : { fullName: 'Omar Driver', role: 'DRIVER' },
+    note:
+      to === 'FAILED'
+        ? 'Recipient not reachable'
+        : to === 'CANCELLED'
+          ? 'Customer changed plans'
+          : null,
+  }));
+}
+function seedDeliveries() {
+  const base = Date.parse('2026-12-17T06:00:00Z');
+  return Array.from({ length: 23 }, (_, i) => {
+    const status = STATUSES[i % STATUSES.length];
+    const [pickupText, plat, plng] = PLACES[i % PLACES.length];
+    const [dropoffText, dlat, dlng] = PLACES[(i + 2) % PLACES.length];
+    const pickup = { lat: plat, lng: plng };
+    const dropoff = { lat: dlat, lng: dlng };
+    const distanceM = metres(pickup, dropoff);
+    const created = base - i * 3_600_000;
+    return {
+      id: `d1e1a7e0-0000-4000-8000-${String(i + 1).padStart(12, '0')}`,
+      trackingCode: `GRS${(7_340_000_000 + i * 7919).toString(36).toUpperCase()}`,
+      status,
+      pickupText,
+      dropoffText,
+      pickup,
+      dropoff,
+      pickupLandmark: i % 2 ? 'Near the big mosque' : null,
+      dropoffLandmark: null,
+      recipientName: i === 0 ? 'Khadar Jama' : `Recipient ${i + 1}`,
+      recipientPhone: `+2526300${String(1000 + i).padStart(5, '0')}`,
+      customer: { fullName: 'Amina Customer', phone: '+252630000005' },
+      driver:
+        status === 'PENDING' || status === 'CANCELLED'
+          ? null
+          : { id: 'drv-omar', fullName: 'Omar Driver' },
+      feeAmount: fee(distanceM),
+      currency: 'USD',
+      createdAt: new Date(created).toISOString(),
+      parcelDescription: 'Documents',
+      sizeCategory: 'SMALL',
+      notes: null,
+      distanceM,
+      paymentMethod: 'CASH',
+      failureReason: status === 'FAILED' ? 'Recipient not reachable' : null,
+      events: eventsFor(status, created),
+    };
+  });
+}
+let deliveries = seedDeliveries();
+let deliveriesOff = false;
+const idempotency = new Map();
+const SUMMARY_FIELDS = [
+  'id',
+  'trackingCode',
+  'status',
+  'pickupText',
+  'dropoffText',
+  'recipientName',
+  'recipientPhone',
+  'customer',
+  'driver',
+  'feeAmount',
+  'currency',
+  'createdAt',
+];
+const DETAIL_FIELDS = [
+  ...SUMMARY_FIELDS,
+  'pickup',
+  'dropoff',
+  'pickupLandmark',
+  'dropoffLandmark',
+  'parcelDescription',
+  'sizeCategory',
+  'notes',
+  'distanceM',
+  'paymentMethod',
+  'failureReason',
+];
+const pick = (fields) => (d) => Object.fromEntries(fields.map((f) => [f, d[f]]));
+const summary = pick(SUMMARY_FIELDS);
+const detail = pick(DETAIL_FIELDS);
 const byId = new Map(Object.entries(users).map(([phone, u]) => [u.id, { ...u, phone }]));
 
 let n = 0;
@@ -206,7 +335,154 @@ const server = createServer(async (req, res) => {
     return error(res, 404, 'NOT_FOUND', 'Not found');
   }
 
+  // Deliveries (company list, detail, create; shared quote, events and cancel).
+  const deliveryRoute =
+    url.pathname.startsWith('/api/v1/company/deliveries') ||
+    url.pathname.startsWith('/api/v1/deliveries');
+  if (deliveryRoute) {
+    if (deliveriesOff) return error(res, 404, 'NOT_FOUND', 'Not found');
+    const token = (req.headers.authorization ?? '').replace(/^Bearer /, '');
+    const u = byId.get(access.get(token));
+    if (!u) return error(res, 401, 'UNAUTHENTICATED', 'Authentication required');
+    const role = u.memberships[0]?.role;
+    if (role !== 'COMPANY_ADMIN' && role !== 'COMPANY_STAFF')
+      return error(res, 403, 'FORBIDDEN', 'You do not have access to this');
+    const parts = url.pathname.split('/'); // ['', 'api', 'v1', 'company'|'deliveries', ...]
+    const find = (id) => deliveries.find((d) => d.id === id);
+
+    if (url.pathname === '/api/v1/company/deliveries' && req.method === 'GET') {
+      const q = (url.searchParams.get('q') ?? '').toLowerCase();
+      const status = url.searchParams.get('status');
+      const limit = Math.min(Number(url.searchParams.get('limit') ?? 20), 50);
+      const offset = Number(url.searchParams.get('cursor') ?? 0) || 0;
+      const rows = deliveries
+        .filter((d) => !status || d.status === status)
+        .filter(
+          (d) =>
+            !q ||
+            [d.trackingCode, d.recipientName, d.recipientPhone, d.customer?.phone ?? '']
+              .join(' ')
+              .toLowerCase()
+              .includes(q),
+        )
+        .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+      const page = rows.slice(offset, offset + limit);
+      return send(res, 200, {
+        data: page.map(summary),
+        nextCursor: offset + limit < rows.length ? String(offset + limit) : null,
+      });
+    }
+    if (url.pathname === '/api/v1/company/deliveries' && req.method === 'POST') {
+      const key = req.headers['idempotency-key'];
+      if (key && idempotency.has(key))
+        return send(res, 201, { delivery: detail(idempotency.get(key)) });
+      const b = body;
+      const ok =
+        b.customer?.fullName &&
+        /^\+[1-9][0-9]{7,14}$/.test(b.customer?.phone ?? '') &&
+        b.pickup?.text &&
+        Number.isFinite(b.pickup?.lat) &&
+        b.dropoff?.text &&
+        Number.isFinite(b.dropoff?.lat) &&
+        b.recipientName &&
+        /^\+[1-9][0-9]{7,14}$/.test(b.recipientPhone ?? '') &&
+        b.parcelDescription &&
+        ['SMALL', 'MEDIUM', 'LARGE'].includes(b.sizeCategory) &&
+        !('feeAmount' in b) &&
+        !('companyId' in b);
+      if (!ok) return error(res, 400, 'VALIDATION_ERROR', 'Some fields are missing or invalid');
+      const created = (stats.deliveriesCreated ?? 0) + 1;
+      const pickup = { lat: b.pickup.lat, lng: b.pickup.lng };
+      const dropoff = { lat: b.dropoff.lat, lng: b.dropoff.lng };
+      const distanceM = metres(pickup, dropoff);
+      const now = new Date().toISOString();
+      const delivery = {
+        id: `d1e1a7e0-0000-4000-8000-${String(900 + created).padStart(12, '0')}`,
+        trackingCode: `GRSNEW${String(created).padStart(4, '0')}`,
+        status: 'PENDING',
+        pickupText: b.pickup.text,
+        dropoffText: b.dropoff.text,
+        pickup,
+        dropoff,
+        pickupLandmark: b.pickup.landmark ?? null,
+        dropoffLandmark: b.dropoff.landmark ?? null,
+        recipientName: b.recipientName,
+        recipientPhone: b.recipientPhone,
+        customer: { fullName: b.customer.fullName, phone: b.customer.phone },
+        driver: null,
+        feeAmount: fee(distanceM),
+        currency: 'USD',
+        createdAt: now,
+        parcelDescription: b.parcelDescription,
+        sizeCategory: b.sizeCategory,
+        notes: b.notes ?? null,
+        distanceM,
+        paymentMethod: 'CASH',
+        failureReason: null,
+        events: [
+          {
+            id: `e-new-${created}`,
+            fromStatus: null,
+            toStatus: 'PENDING',
+            createdAt: now,
+            actor: { fullName: u.fullName, role },
+            note: null,
+          },
+        ],
+      };
+      deliveries.unshift(delivery);
+      if (key) idempotency.set(key, delivery);
+      stats.deliveriesCreated = created;
+      return send(res, 201, { delivery: detail(delivery) });
+    }
+    if (parts[3] === 'company' && parts[5] && !parts[6] && req.method === 'GET') {
+      const d = find(parts[5]);
+      return d
+        ? send(res, 200, { delivery: detail(d) })
+        : error(res, 404, 'NOT_FOUND', 'Not found');
+    }
+    if (url.pathname === '/api/v1/deliveries/quote' && req.method === 'POST') {
+      const p = body.pickup;
+      const d = body.dropoff;
+      if (!Number.isFinite(p?.lat) || !Number.isFinite(d?.lat))
+        return error(res, 400, 'VALIDATION_ERROR', 'Some fields are missing or invalid');
+      const distanceM = metres(p, d);
+      return send(res, 200, { distanceM, feeAmount: fee(distanceM), currency: 'USD' });
+    }
+    if (parts[3] === 'deliveries' && parts[5] === 'events' && req.method === 'GET') {
+      const d = find(parts[4]);
+      return d ? send(res, 200, { data: d.events }) : error(res, 404, 'NOT_FOUND', 'Not found');
+    }
+    if (parts[3] === 'deliveries' && parts[5] === 'cancel' && req.method === 'POST') {
+      const d = find(parts[4]);
+      if (!d) return error(res, 404, 'NOT_FOUND', 'Not found');
+      if (!['PENDING', 'ASSIGNED', 'ACCEPTED'].includes(d.status))
+        return error(res, 409, 'INVALID_TRANSITION', 'Delivery status change not allowed');
+      d.events.push({
+        id: `e-cancel-${d.id}`,
+        fromStatus: d.status,
+        toStatus: 'CANCELLED',
+        createdAt: new Date().toISOString(),
+        actor: { fullName: u.fullName, role },
+        note: body.reason ?? null,
+      });
+      d.status = 'CANCELLED';
+      d.driver = null;
+      return send(res, 200, { delivery: detail(d) });
+    }
+    return error(res, 404, 'NOT_FOUND', 'Not found');
+  }
+
   // Test controls (this mock only).
+  if (url.pathname === '/__test/deliveries-off') {
+    deliveriesOff = true;
+    return send(res, 200, { ok: true });
+  }
+  if (url.pathname === '/__test/pick-up') {
+    const d = deliveries.find((x) => x.id === url.searchParams.get('id'));
+    if (d) d.status = 'PICKED_UP';
+    return send(res, 200, { ok: true });
+  }
   if (url.pathname === '/__test/expire-access') {
     access.clear();
     return send(res, 200, { ok: true });
@@ -221,6 +497,10 @@ const server = createServer(async (req, res) => {
     for (const u of Object.values(users)) for (const m of u.memberships) m.companyStatus = 'ACTIVE';
     company.companyStatus = 'ACTIVE';
     drivers = seedDrivers();
+    deliveries = seedDeliveries();
+    deliveriesOff = false;
+    idempotency.clear();
+    stats.deliveriesCreated = 0;
     Object.assign(stats, { refreshCalls: 0, reuseDetected: 0, logouts: 0 });
     return send(res, 200, { ok: true });
   }

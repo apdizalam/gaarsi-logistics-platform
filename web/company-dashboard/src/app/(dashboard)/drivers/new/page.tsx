@@ -5,7 +5,7 @@ import { Suspense } from 'react';
 import { VEHICLE_TYPES } from '../../../../lib/drivers';
 import { currentUser } from '../../../../lib/session';
 import { PageHeading } from '../../section-page';
-import { linkButton } from '../link-button';
+import { linkButton } from '../../link-button';
 import { CreateDriverForm } from './create-driver-form';
 
 export const metadata = { title: 'Add driver' };
