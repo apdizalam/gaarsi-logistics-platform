@@ -25,6 +25,18 @@
 
   /* Accessible text variant: orange-toned text (5.53:1 on white). Never #ff8a24 as text. */
   --gaarsi-orange-text: #9e5616;
+  /* Status words and soft surfaces (same values as the Flutter tokens); words stay >= 4.5:1 */
+  --gaarsi-slate-100: #f1f5f9;
+  --gaarsi-success-text: #15803d;
+  --gaarsi-success-surface: #dcfce7;
+  --gaarsi-error-text: #b91c1c;
+  --gaarsi-error-surface: #fee2e2;
+  --gaarsi-warning-text: #b45309;
+  --gaarsi-warning-surface: #fef3c7;
+  --gaarsi-info-text: #1d4ed8;
+  --gaarsi-info-surface: #dbeafe;
+  --gaarsi-navy-surface: #e6e9f2;
+  --gaarsi-orange-surface: #ffeedd;
 
   /* Semantic (light) */
   --background: var(--gaarsi-slate-50);
