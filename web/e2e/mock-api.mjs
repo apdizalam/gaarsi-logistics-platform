@@ -70,6 +70,61 @@ const seedDrivers = () => [
 ];
 let drivers = seedDrivers();
 
+// Company settings and staff (FR-CMP-08, FR-CMP-10), like GET/PATCH /company/settings and
+// GET/POST/PATCH /company/staff.
+const seedSettings = () => ({
+  company: {
+    id: 'c-1',
+    name: 'Borama Express',
+    slug: 'borama-express',
+    contactPhone: '+252634000100',
+    contactEmail: null,
+    status: 'ACTIVE',
+  },
+  settings: {
+    baseFee: '1.50',
+    perKmFee: '0.50',
+    currency: 'USD',
+    maxConcurrentPerDriver: 3,
+    assignmentTimeoutMin: 10,
+    openPoolEnabled: false,
+    webhookUrl: null,
+  },
+});
+let companySettings = seedSettings();
+const seedStaff = () => [
+  {
+    id: '5a7f0c1e-0000-4000-8000-000000000001',
+    userId: 'u-admin',
+    fullName: 'Hodan Admin',
+    phone: '+252630000002',
+    role: 'COMPANY_ADMIN',
+    status: 'ACTIVE',
+    awaitingFirstLogin: false,
+  },
+  {
+    id: '5a7f0c1e-0000-4000-8000-000000000002',
+    userId: 'u-staff',
+    fullName: 'Ali Staff',
+    phone: '+252630000003',
+    role: 'COMPANY_STAFF',
+    status: 'ACTIVE',
+    awaitingFirstLogin: false,
+  },
+];
+let staff = seedStaff();
+const SETTINGS_FIELDS = {
+  name: (v) => typeof v === 'string' && v.trim().length >= 2 && v.length <= 120,
+  contactPhone: (v) => v === null || v === '' || /^\+[1-9][0-9]{7,14}$/.test(v),
+  contactEmail: (v) => v === null || v === '' || /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v),
+  baseFee: (v) => /^\d{1,8}(\.\d{1,2})?$/.test(String(v)),
+  perKmFee: (v) => /^\d{1,8}(\.\d{1,2})?$/.test(String(v)),
+  currency: (v) => /^[A-Za-z]{3}$/.test(v),
+  maxConcurrentPerDriver: (v) => Number.isInteger(v) && v >= 1 && v <= 20,
+  assignmentTimeoutMin: (v) => Number.isInteger(v) && v >= 1 && v <= 120,
+  openPoolEnabled: (v) => typeof v === 'boolean',
+};
+
 // Company deliveries: the contract the dashboard is built against (doc 12) until the real
 // endpoints land (Notion tasks 60-63). 23 seeded deliveries, so the list has two pages.
 const PLACES = [
@@ -279,6 +334,86 @@ const server = createServer(async (req, res) => {
       },
       memberships: u.memberships,
     });
+  }
+
+  // Company settings and staff accounts, like the real API: settings readable by both company
+  // roles, everything else Company Admin only.
+  if (
+    url.pathname === '/api/v1/company/settings' ||
+    url.pathname.startsWith('/api/v1/company/staff')
+  ) {
+    const token = (req.headers.authorization ?? '').replace(/^Bearer /, '');
+    const u = byId.get(access.get(token));
+    if (!u) return error(res, 401, 'UNAUTHENTICATED', 'Authentication required');
+    const role = u.memberships[0]?.role;
+    const forbidden = () => error(res, 403, 'FORBIDDEN', 'You do not have access to this');
+    if (role !== 'COMPANY_ADMIN' && role !== 'COMPANY_STAFF') return forbidden();
+    const invalid = () => error(res, 400, 'VALIDATION_ERROR', 'Some fields are missing or invalid');
+    if (url.pathname === '/api/v1/company/settings') {
+      if (req.method === 'GET') return send(res, 200, companySettings);
+      if (req.method !== 'PATCH') return error(res, 404, 'NOT_FOUND', 'Not found');
+      if (role !== 'COMPANY_ADMIN') return forbidden();
+      const keys = Object.keys(body);
+      if (!keys.length || keys.some((k) => !SETTINGS_FIELDS[k]?.(body[k]))) return invalid();
+      stats.settingsSaves = (stats.settingsSaves ?? 0) + 1;
+      for (const k of keys) {
+        let v = body[k];
+        if (k === 'contactPhone' || k === 'contactEmail') v = v || null;
+        if (k === 'currency') v = v.toUpperCase();
+        if (k === 'baseFee' || k === 'perKmFee') v = Number(v).toFixed(2);
+        if (k in companySettings.company) companySettings.company[k] = v;
+        else companySettings.settings[k] = v;
+      }
+      return send(res, 200, companySettings);
+    }
+    if (role !== 'COMPANY_ADMIN') return forbidden();
+    const view = (m) => ({ ...m, isYou: m.userId === u.id });
+    const id = url.pathname.split('/')[5];
+    if (req.method === 'GET' && !id) return send(res, 200, { data: staff.map(view) });
+    if (req.method === 'POST' && !id) {
+      if (!/^\+[1-9][0-9]{7,14}$/.test(body.phone ?? '') || !body.fullName) return invalid();
+      if (!['COMPANY_ADMIN', 'COMPANY_STAFF'].includes(body.role ?? 'COMPANY_STAFF'))
+        return invalid();
+      if (
+        staff.some((m) => m.phone === body.phone) ||
+        drivers.some((d) => d.phone === body.phone) ||
+        users[body.phone]
+      )
+        return error(res, 409, 'PHONE_IN_USE', 'An account with this phone number already exists');
+      n += 1;
+      const member = {
+        id: `5a7f0c1e-0000-4000-8000-${String(100 + n).padStart(12, '0')}`,
+        userId: `u-new-${n}`,
+        fullName: body.fullName,
+        phone: body.phone,
+        role: body.role ?? 'COMPANY_STAFF',
+        status: 'ACTIVE',
+        awaitingFirstLogin: true,
+      };
+      staff.push(member);
+      res.setHeader('cache-control', 'no-store');
+      return send(res, 201, {
+        member: view(member),
+        temporaryPassword: 'Wt4n-Rc8z-Lm2q',
+        temporaryPasswordExpiresAt: new Date(Date.now() + 7 * 864e5).toISOString(),
+      });
+    }
+    if (req.method === 'PATCH' && id) {
+      const member = staff.find((m) => m.id === id);
+      if (!member) return error(res, 404, 'NOT_FOUND', 'Not found');
+      if (member.userId === u.id)
+        return error(
+          res,
+          409,
+          'CANNOT_CHANGE_SELF',
+          'You cannot change your own role or deactivate yourself',
+        );
+      if (!body.role && !body.status) return invalid();
+      if (body.role) member.role = body.role;
+      if (body.status) member.status = body.status;
+      return send(res, 200, { member: view(member) });
+    }
+    return error(res, 404, 'NOT_FOUND', 'Not found');
   }
 
   // Company drivers (GET, POST, PATCH /api/v1/company/drivers), like the real API.
@@ -497,6 +632,9 @@ const server = createServer(async (req, res) => {
     for (const u of Object.values(users)) for (const m of u.memberships) m.companyStatus = 'ACTIVE';
     company.companyStatus = 'ACTIVE';
     drivers = seedDrivers();
+    companySettings = seedSettings();
+    staff = seedStaff();
+    stats.settingsSaves = 0;
     deliveries = seedDeliveries();
     deliveriesOff = false;
     idempotency.clear();

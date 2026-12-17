@@ -1,83 +1,29 @@
 'use client';
 
 import { Button, Card, Select, TextField } from '@gaarsi/ui';
-import { CircleCheck, Copy, UserPlus } from 'lucide-react';
+import { UserPlus } from 'lucide-react';
 import Link from 'next/link';
-import { useActionState, useEffect, useRef, useState } from 'react';
-import { createDriver, type CreateState } from '../actions';
+import { useActionState, useEffect, useState } from 'react';
+import { createDriver } from '../actions';
 import { linkButton } from '../../link-button';
-
-const dateFormat = new Intl.DateTimeFormat('en-GB', { dateStyle: 'long' });
-
-/** Shown once: the new driver and the temporary password to hand over. */
-function Created({
-  created,
-  onAnother,
-}: {
-  created: NonNullable<CreateState['created']>;
-  onAnother: () => void;
-}) {
-  const heading = useRef<HTMLHeadingElement>(null);
-  const [copied, setCopied] = useState(false);
-  useEffect(() => heading.current?.focus(), []);
-
-  return (
-    <Card>
-      <div className="flex flex-col gap-4">
-        <h2
-          ref={heading}
-          tabIndex={-1}
-          className="flex items-center gap-2 font-display text-lg font-bold text-success-text outline-none"
-        >
-          <CircleCheck aria-hidden size={22} strokeWidth={2} />
-          {created.driver.fullName} was added
-        </h2>
-        <p>
-          Give {created.driver.fullName} this temporary password in person. They sign in with{' '}
-          <span className="font-semibold tabular-nums">{created.driver.phone}</span> and choose
-          their own password straight away.
-        </p>
-        <div className="flex flex-wrap items-center gap-3 rounded-md bg-navy-surface px-4 py-3">
-          <span className="text-sm text-muted-foreground">Temporary password</span>
-          <code
-            data-testid="temporary-password"
-            className="font-mono text-xl font-bold tracking-wider text-navy"
-          >
-            {created.temporaryPassword}
-          </code>
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            icon={Copy}
-            onClick={async () => {
-              await navigator.clipboard?.writeText(created.temporaryPassword);
-              setCopied(true);
-            }}
-          >
-            {copied ? 'Copied' : 'Copy'}
-          </Button>
-        </div>
-        <p className="text-sm text-muted-foreground">
-          It is shown only once and works until {dateFormat.format(new Date(created.expiresAt))}.
-          GAARSI keeps only a secure hash of it.
-        </p>
-        <div className="flex flex-wrap gap-3">
-          <Link href="/drivers" className={linkButton('primary')}>
-            Back to drivers
-          </Link>
-          <Button type="button" variant="secondary" onClick={onAnother}>
-            Add another driver
-          </Button>
-        </div>
-      </div>
-    </Card>
-  );
-}
+import { TemporaryPassword } from '../../temporary-password';
 
 function Form({ vehicleTypes, onAnother }: { vehicleTypes: string[]; onAnother: () => void }) {
   const [state, action, pending] = useActionState(createDriver, {});
-  if (state.created) return <Created created={state.created} onAnother={onAnother} />;
+  if (state.created) {
+    const { driver, temporaryPassword, expiresAt } = state.created;
+    return (
+      <TemporaryPassword
+        person={driver}
+        temporaryPassword={temporaryPassword}
+        expiresAt={expiresAt}
+        backHref="/drivers"
+        backLabel="Back to drivers"
+        anotherLabel="Add another driver"
+        onAnother={onAnother}
+      />
+    );
+  }
   const v = state.values ?? {};
   const e = state.errors ?? {};
   return (

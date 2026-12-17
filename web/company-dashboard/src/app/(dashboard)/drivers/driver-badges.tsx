@@ -1,29 +1,6 @@
-import { cn } from '@gaarsi/ui';
-import { Ban, Circle, CircleCheck, KeyRound, type LucideIcon } from 'lucide-react';
+import { Ban, Circle, CircleCheck, KeyRound } from 'lucide-react';
 import type { Driver } from '../../../lib/drivers';
-
-/** A small label: icon plus words, never colour alone (doc 02). */
-function Badge({
-  icon: Icon,
-  label,
-  className,
-}: {
-  icon: LucideIcon;
-  label: string;
-  className: string;
-}) {
-  return (
-    <span
-      className={cn(
-        'inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap',
-        className,
-      )}
-    >
-      <Icon aria-hidden size={14} strokeWidth={2} />
-      {label}
-    </span>
-  );
-}
+import { Badge } from '../badge';
 
 export function AvailabilityBadge({ driver }: { driver: Driver }) {
   return driver.availability === 'ONLINE' ? (
