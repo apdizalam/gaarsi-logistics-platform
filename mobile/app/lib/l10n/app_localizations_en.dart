@@ -186,13 +186,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get navAssignments => 'Assignments';
 
   @override
-  String get customerHomeSoon =>
-      'Create and track deliveries here (coming soon).';
-
-  @override
-  String get customerHistorySoon => 'Your delivery history will appear here.';
-
-  @override
   String get driverSoon =>
       'Go online and receive delivery assignments here (coming soon).';
 
@@ -232,4 +225,60 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get driverAppBar => 'GAARSI Driver';
+
+  @override
+  String customerGreeting(String name) {
+    return 'Hello, $name';
+  }
+
+  @override
+  String get customerHomeSubtitle =>
+      'Send a parcel or follow one that is on its way.';
+
+  @override
+  String get newDelivery => 'New delivery';
+
+  @override
+  String get newDeliverySoon =>
+      'Creating deliveries arrives in the next update.';
+
+  @override
+  String get activeDeliveries => 'Active deliveries';
+
+  @override
+  String get allDeliveries => 'Your deliveries';
+
+  @override
+  String get deliveriesLoading => 'Loading your deliveries...';
+
+  @override
+  String get deliveriesLoadFailed => 'Could not load your deliveries.';
+
+  @override
+  String get tryAgain => 'Try again';
+
+  @override
+  String get noActiveDeliveries => 'No active deliveries';
+
+  @override
+  String get noActiveDeliveriesBody =>
+      'When you send a parcel, you can follow it here.';
+
+  @override
+  String get noDeliveries => 'No deliveries yet';
+
+  @override
+  String get noDeliveriesBody =>
+      'Your current and past deliveries will appear here.';
+
+  @override
+  String deliveryCardLabel(String code, String status, String from, String to) {
+    return 'Delivery $code, $status, from $from to $to';
+  }
+
+  @override
+  String get deliveryFrom => 'From';
+
+  @override
+  String get deliveryTo => 'To';
 }

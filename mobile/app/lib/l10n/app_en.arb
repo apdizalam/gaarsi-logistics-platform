@@ -227,14 +227,6 @@
   "@navAssignments": {
     "description": "Driver tab"
   },
-  "customerHomeSoon": "Create and track deliveries here (coming soon).",
-  "@customerHomeSoon": {
-    "description": "Placeholder"
-  },
-  "customerHistorySoon": "Your delivery history will appear here.",
-  "@customerHistorySoon": {
-    "description": "Placeholder"
-  },
   "driverSoon": "Go online and receive delivery assignments here (coming soon).",
   "@driverSoon": {
     "description": "Placeholder"
@@ -292,5 +284,88 @@
   "driverAppBar": "GAARSI Driver",
   "@driverAppBar": {
     "description": "App bar title of the driver shell"
+  },
+  "customerGreeting": "Hello, {name}",
+  "@customerGreeting": {
+    "description": "Home screen greeting",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "customerHomeSubtitle": "Send a parcel or follow one that is on its way.",
+  "@customerHomeSubtitle": {
+    "description": "Home screen line under the greeting"
+  },
+  "newDelivery": "New delivery",
+  "@newDelivery": {
+    "description": "Button that starts creating a delivery"
+  },
+  "newDeliverySoon": "Creating deliveries arrives in the next update.",
+  "@newDeliverySoon": {
+    "description": "Shown while delivery creation is not built yet"
+  },
+  "activeDeliveries": "Active deliveries",
+  "@activeDeliveries": {
+    "description": "Home screen section heading"
+  },
+  "allDeliveries": "Your deliveries",
+  "@allDeliveries": {
+    "description": "Deliveries tab heading"
+  },
+  "deliveriesLoading": "Loading your deliveries...",
+  "@deliveriesLoading": {
+    "description": "Loading state of a delivery list"
+  },
+  "deliveriesLoadFailed": "Could not load your deliveries.",
+  "@deliveriesLoadFailed": {
+    "description": "Error state of a delivery list"
+  },
+  "tryAgain": "Try again",
+  "@tryAgain": {
+    "description": "Retry button"
+  },
+  "noActiveDeliveries": "No active deliveries",
+  "@noActiveDeliveries": {
+    "description": "Empty state title on the home screen"
+  },
+  "noActiveDeliveriesBody": "When you send a parcel, you can follow it here.",
+  "@noActiveDeliveriesBody": {
+    "description": "Empty state text on the home screen"
+  },
+  "noDeliveries": "No deliveries yet",
+  "@noDeliveries": {
+    "description": "Empty state title on the Deliveries tab"
+  },
+  "noDeliveriesBody": "Your current and past deliveries will appear here.",
+  "@noDeliveriesBody": {
+    "description": "Empty state text on the Deliveries tab"
+  },
+  "deliveryCardLabel": "Delivery {code}, {status}, from {from} to {to}",
+  "@deliveryCardLabel": {
+    "description": "Screen reader label of a delivery card",
+    "placeholders": {
+      "code": {
+        "type": "String"
+      },
+      "status": {
+        "type": "String"
+      },
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "deliveryFrom": "From",
+  "@deliveryFrom": {
+    "description": "Label before the pickup place"
+  },
+  "deliveryTo": "To",
+  "@deliveryTo": {
+    "description": "Label before the destination"
   }
 }

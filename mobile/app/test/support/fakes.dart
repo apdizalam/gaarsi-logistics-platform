@@ -1,8 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/misc.dart';
 import 'package:gaarsi/core/l10n/locale_controller.dart';
 import 'package:gaarsi/features/auth/data/auth_repository.dart';
 import 'package:gaarsi/features/auth/data/token_store.dart';
 import 'package:gaarsi/features/auth/domain/auth_models.dart';
+import 'package:gaarsi/features/deliveries/data/deliveries_repository.dart';
+import 'package:gaarsi/features/deliveries/domain/delivery.dart';
 import 'package:gaarsi/features/health/data/health_repository.dart';
 
 AppUser customer({bool mustChange = false}) => AppUser(
@@ -187,12 +191,54 @@ class MemoryLocaleStore implements LocaleStore {
   Future<void> write(String languageCode) async => saved = languageCode;
 }
 
+/// The customer's deliveries without a server. [next] decides what the next request gets:
+/// a list, an [ApiException] to throw, or a [Completer] that keeps the request pending.
+class FakeDeliveriesRepository implements DeliveriesRepository {
+  FakeDeliveriesRepository([this.next = const <Delivery>[]]);
+
+  Object next;
+  final List<String> tokens = [];
+
+  @override
+  Future<List<Delivery>> mine(String accessToken) async {
+    tokens.add(accessToken);
+    return switch (next) {
+      final List<Delivery> list => list,
+      final ApiException e => throw e,
+      final Completer<List<Delivery>> c => c.future,
+      _ => throw StateError('unexpected $next'),
+    };
+  }
+}
+
+Delivery delivery(
+  String id,
+  String status, {
+  String code = 'GA-0001',
+  String from = 'Hargeisa, Koodbuur',
+  String to = 'Hargeisa, 26 June',
+  String? company = 'Borama Express',
+  DateTime? at,
+}) => Delivery.fromJson({
+  'id': id,
+  'trackingCode': code,
+  'status': status,
+  'pickupText': from,
+  'dropoffText': to,
+  'createdAt': (at ?? DateTime.utc(2026, 12, 1)).toIso8601String(),
+  'company': ?(company == null ? null : {'name': company}),
+});
+
 List<Override> appOverrides(
   FakeAuthRepository repo,
   MemoryTokenStore store, {
   MemoryLocaleStore? language,
+  FakeDeliveriesRepository? deliveries,
 }) => [
   authRepositoryProvider.overrideWithValue(repo),
+  deliveriesRepositoryProvider.overrideWithValue(
+    deliveries ?? FakeDeliveriesRepository(),
+  ),
   tokenStoreProvider.overrideWithValue(store),
   localeStoreProvider.overrideWithValue(language ?? MemoryLocaleStore()),
   apiHealthProvider.overrideWith(

@@ -187,14 +187,6 @@ class AppLocalizationsSo extends AppLocalizations {
   String get navAssignments => 'Hawlaha';
 
   @override
-  String get customerHomeSoon =>
-      'Halkan ka samee oo kala soco gaarsiinta (dhowaan).';
-
-  @override
-  String get customerHistorySoon =>
-      'Taariikhda gaarsiintaadu halkan ayay ka soo muuqan doontaa.';
-
-  @override
   String get driverSoon =>
       'Halkan ka shaqo bilow oo ka hel hawlaha gaarsiinta (dhowaan).';
 
@@ -234,4 +226,59 @@ class AppLocalizationsSo extends AppLocalizations {
 
   @override
   String get driverAppBar => 'GAARSI Darawal';
+
+  @override
+  String customerGreeting(String name) {
+    return 'Soo dhawoow, $name';
+  }
+
+  @override
+  String get customerHomeSubtitle => 'Dir xirmo ama la soco mid jidka ku jira.';
+
+  @override
+  String get newDelivery => 'Gaarsiin cusub';
+
+  @override
+  String get newDeliverySoon =>
+      'Samaynta gaarsiinta waxay imanaysaa cusboonaysiinta xigta.';
+
+  @override
+  String get activeDeliveries => 'Gaarsiinta socota';
+
+  @override
+  String get allDeliveries => 'Gaarsiintaada';
+
+  @override
+  String get deliveriesLoading => 'Gaarsiintaada waa la soo rarayaa...';
+
+  @override
+  String get deliveriesLoadFailed => 'Lama soo rari karin gaarsiintaada.';
+
+  @override
+  String get tryAgain => 'Isku day mar kale';
+
+  @override
+  String get noActiveDeliveries => 'Ma jiro gaarsiin socota';
+
+  @override
+  String get noActiveDeliveriesBody =>
+      'Markaad xirmo dirto, halkan ayaad kala socon kartaa.';
+
+  @override
+  String get noDeliveries => 'Weli gaarsiin ma jirto';
+
+  @override
+  String get noDeliveriesBody =>
+      'Gaarsiintaada hadda iyo kuwii hore halkan ayay ka muuqan doonaan.';
+
+  @override
+  String deliveryCardLabel(String code, String status, String from, String to) {
+    return 'Gaarsiin $code, $status, laga bilaabo $from ilaa $to';
+  }
+
+  @override
+  String get deliveryFrom => 'Ka';
+
+  @override
+  String get deliveryTo => 'Ku';
 }

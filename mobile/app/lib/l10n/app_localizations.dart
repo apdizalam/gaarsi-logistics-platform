@@ -416,18 +416,6 @@ abstract class AppLocalizations {
   /// Placeholder
   ///
   /// In en, this message translates to:
-  /// **'Create and track deliveries here (coming soon).'**
-  String get customerHomeSoon;
-
-  /// Placeholder
-  ///
-  /// In en, this message translates to:
-  /// **'Your delivery history will appear here.'**
-  String get customerHistorySoon;
-
-  /// Placeholder
-  ///
-  /// In en, this message translates to:
   /// **'Go online and receive delivery assignments here (coming soon).'**
   String get driverSoon;
 
@@ -496,6 +484,102 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'GAARSI Driver'**
   String get driverAppBar;
+
+  /// Home screen greeting
+  ///
+  /// In en, this message translates to:
+  /// **'Hello, {name}'**
+  String customerGreeting(String name);
+
+  /// Home screen line under the greeting
+  ///
+  /// In en, this message translates to:
+  /// **'Send a parcel or follow one that is on its way.'**
+  String get customerHomeSubtitle;
+
+  /// Button that starts creating a delivery
+  ///
+  /// In en, this message translates to:
+  /// **'New delivery'**
+  String get newDelivery;
+
+  /// Shown while delivery creation is not built yet
+  ///
+  /// In en, this message translates to:
+  /// **'Creating deliveries arrives in the next update.'**
+  String get newDeliverySoon;
+
+  /// Home screen section heading
+  ///
+  /// In en, this message translates to:
+  /// **'Active deliveries'**
+  String get activeDeliveries;
+
+  /// Deliveries tab heading
+  ///
+  /// In en, this message translates to:
+  /// **'Your deliveries'**
+  String get allDeliveries;
+
+  /// Loading state of a delivery list
+  ///
+  /// In en, this message translates to:
+  /// **'Loading your deliveries...'**
+  String get deliveriesLoading;
+
+  /// Error state of a delivery list
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load your deliveries.'**
+  String get deliveriesLoadFailed;
+
+  /// Retry button
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get tryAgain;
+
+  /// Empty state title on the home screen
+  ///
+  /// In en, this message translates to:
+  /// **'No active deliveries'**
+  String get noActiveDeliveries;
+
+  /// Empty state text on the home screen
+  ///
+  /// In en, this message translates to:
+  /// **'When you send a parcel, you can follow it here.'**
+  String get noActiveDeliveriesBody;
+
+  /// Empty state title on the Deliveries tab
+  ///
+  /// In en, this message translates to:
+  /// **'No deliveries yet'**
+  String get noDeliveries;
+
+  /// Empty state text on the Deliveries tab
+  ///
+  /// In en, this message translates to:
+  /// **'Your current and past deliveries will appear here.'**
+  String get noDeliveriesBody;
+
+  /// Screen reader label of a delivery card
+  ///
+  /// In en, this message translates to:
+  /// **'Delivery {code}, {status}, from {from} to {to}'**
+  String deliveryCardLabel(String code, String status, String from, String to);
+
+  /// Label before the pickup place
+  ///
+  /// In en, this message translates to:
+  /// **'From'**
+  String get deliveryFrom;
+
+  /// Label before the destination
+  ///
+  /// In en, this message translates to:
+  /// **'To'**
+  String get deliveryTo;
 }
 
 class _AppLocalizationsDelegate
