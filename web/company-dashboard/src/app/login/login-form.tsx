@@ -1,5 +1,6 @@
 'use client';
 
+import { Button, TextField } from '@gaarsi/ui';
 import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
 
@@ -35,38 +36,22 @@ export function LoginForm() {
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-4" aria-label="Log in">
-      <label className="flex flex-col gap-1 text-sm font-medium">
-        Phone number
-        <input
-          name="phone"
-          type="tel"
-          autoComplete="username"
-          required
-          className="rounded-md border border-border bg-background px-3 py-2 text-base font-normal"
-        />
-      </label>
-      <label className="flex flex-col gap-1 text-sm font-medium">
-        Password
-        <input
-          name="password"
-          type="password"
-          autoComplete="current-password"
-          required
-          className="rounded-md border border-border bg-background px-3 py-2 text-base font-normal"
-        />
-      </label>
+      <TextField label="Phone number" name="phone" type="tel" autoComplete="username" required />
+      <TextField
+        label="Password"
+        name="password"
+        type="password"
+        autoComplete="current-password"
+        required
+      />
       {error && (
-        <p role="alert" data-testid="login-error" className="text-sm text-error">
+        <p role="alert" data-testid="login-error" className="text-sm text-error-text">
           {error}
         </p>
       )}
-      <button
-        type="submit"
-        disabled={busy}
-        className="rounded-md bg-primary px-4 py-2 font-semibold text-primary-foreground disabled:opacity-60"
-      >
+      <Button type="submit" size="lg" fullWidth loading={busy}>
         {busy ? 'Logging in…' : 'Log in'}
-      </button>
+      </Button>
     </form>
   );
 }

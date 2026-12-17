@@ -13,7 +13,7 @@
     "typecheck": "pnpm -r --if-present typecheck",
     "test": "pnpm -r --if-present test",
     "build": "pnpm -r --if-present build",
-    "check:hex": "node scripts/check-raw-hex.mjs",
+    "check:hex": "node scripts/check-raw-hex.mjs web packages/ui",
     "db:migrate": "pnpm --filter backend db:migrate",
     "db:rollback": "pnpm --filter backend db:rollback",
     "db:seed": "pnpm --filter backend db:seed"

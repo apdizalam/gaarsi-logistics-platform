@@ -1,3 +1,5 @@
+import { Button } from '@gaarsi/ui';
+import { LogOut } from 'lucide-react';
 import { companyOf, companyPolicy } from '@gaarsi/web-auth';
 import { requireSession } from '@gaarsi/web-auth/next';
 import { Suspense } from 'react';
@@ -14,9 +16,9 @@ async function Overview() {
           <p className="text-sm text-muted-foreground">Company Dashboard</p>
         </div>
         <form action="/api/auth/logout" method="post">
-          <button type="submit" className="rounded-md border border-border px-3 py-1.5 text-sm">
+          <Button type="submit" variant="secondary" size="sm" icon={LogOut}>
             Log out
-          </button>
+          </Button>
         </form>
       </header>
       <section className="flex flex-col gap-2 p-8">
