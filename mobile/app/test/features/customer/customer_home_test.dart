@@ -51,7 +51,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byKey(const Key('customer-home')), findsOneWidget);
-      expect(find.text(en.customerGreeting('Amina')), findsOneWidget);
+      expect(find.text(en.greeting('Amina')), findsOneWidget);
       expect(find.text(en.activeDeliveries), findsOneWidget);
 
       await tester.tap(find.byKey(const Key('new-delivery')));
@@ -195,7 +195,7 @@ void main() {
     testWidgets('speaks Somali when Somali is chosen', (tester) async {
       await launch(tester, FakeDeliveriesRepository(), language: 'so');
       await tester.pumpAndSettle();
-      expect(find.text(so.customerGreeting('Amina')), findsOneWidget);
+      expect(find.text(so.greeting('Amina')), findsOneWidget);
       expect(find.text(so.activeDeliveries), findsOneWidget);
       expect(find.text(so.noActiveDeliveries), findsOneWidget);
     });

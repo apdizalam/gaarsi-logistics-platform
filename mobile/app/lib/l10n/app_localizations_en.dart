@@ -186,10 +186,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get navAssignments => 'Assignments';
 
   @override
-  String get driverSoon =>
-      'Go online and receive delivery assignments here (coming soon).';
-
-  @override
   String driverFor(String companies) {
     return 'Driver for $companies';
   }
@@ -227,7 +223,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get driverAppBar => 'GAARSI Driver';
 
   @override
-  String customerGreeting(String name) {
+  String greeting(String name) {
     return 'Hello, $name';
   }
 
@@ -281,4 +277,42 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get deliveryTo => 'To';
+
+  @override
+  String get availabilityOnline => 'You are online';
+
+  @override
+  String get availabilityOnlineBody => 'Your company can send you new jobs.';
+
+  @override
+  String get availabilityOffline => 'You are offline';
+
+  @override
+  String get availabilityOfflineBody => 'Go online to receive new jobs.';
+
+  @override
+  String get availabilitySwitch => 'Available for jobs';
+
+  @override
+  String availabilityFailed(String reason) {
+    return 'Could not change your status. $reason';
+  }
+
+  @override
+  String get todaysJobs => 'Today\'s jobs';
+
+  @override
+  String get jobsLoading => 'Loading your jobs...';
+
+  @override
+  String get jobsLoadFailed => 'Could not load your jobs.';
+
+  @override
+  String get noJobs => 'No jobs right now';
+
+  @override
+  String get noJobsOnlineBody => 'New jobs from your company will appear here.';
+
+  @override
+  String get noJobsOfflineBody => 'Go online to start receiving jobs.';
 }

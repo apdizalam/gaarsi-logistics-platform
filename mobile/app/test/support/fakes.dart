@@ -7,6 +7,7 @@ import 'package:gaarsi/features/auth/data/token_store.dart';
 import 'package:gaarsi/features/auth/domain/auth_models.dart';
 import 'package:gaarsi/features/deliveries/data/deliveries_repository.dart';
 import 'package:gaarsi/features/deliveries/domain/delivery.dart';
+import 'package:gaarsi/features/driver/data/driver_repository.dart';
 import 'package:gaarsi/features/health/data/health_repository.dart';
 
 AppUser customer({bool mustChange = false}) => AppUser(
@@ -211,6 +212,40 @@ class FakeDeliveriesRepository implements DeliveriesRepository {
   }
 }
 
+/// The driver endpoints without a server. [nextJobs] works like
+/// [FakeDeliveriesRepository.next]; [nextAvailability] is null (save what was asked), an
+/// [ApiException] to throw, or a [Completer] that keeps the request pending.
+class FakeDriverRepository implements DriverRepository {
+  FakeDriverRepository([this.nextJobs = const <Delivery>[]]);
+
+  Object nextJobs;
+  Object? nextAvailability;
+  final List<String> jobTokens = [];
+  final List<bool> availabilityRequests = [];
+
+  @override
+  Future<List<Delivery>> jobs(String accessToken) async {
+    jobTokens.add(accessToken);
+    return switch (nextJobs) {
+      final List<Delivery> list => list,
+      final ApiException e => throw e,
+      final Completer<List<Delivery>> c => c.future,
+      _ => throw StateError('unexpected $nextJobs'),
+    };
+  }
+
+  @override
+  Future<bool> setOnline(String accessToken, bool online) async {
+    availabilityRequests.add(online);
+    return switch (nextAvailability) {
+      null => online,
+      final ApiException e => throw e,
+      final Completer<bool> c => c.future,
+      _ => throw StateError('unexpected $nextAvailability'),
+    };
+  }
+}
+
 Delivery delivery(
   String id,
   String status, {
@@ -234,7 +269,9 @@ List<Override> appOverrides(
   MemoryTokenStore store, {
   MemoryLocaleStore? language,
   FakeDeliveriesRepository? deliveries,
+  FakeDriverRepository? driver,
 }) => [
+  driverRepositoryProvider.overrideWithValue(driver ?? FakeDriverRepository()),
   authRepositoryProvider.overrideWithValue(repo),
   deliveriesRepositoryProvider.overrideWithValue(
     deliveries ?? FakeDeliveriesRepository(),

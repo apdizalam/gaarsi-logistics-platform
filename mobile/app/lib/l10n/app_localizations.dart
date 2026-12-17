@@ -413,12 +413,6 @@ abstract class AppLocalizations {
   /// **'Assignments'**
   String get navAssignments;
 
-  /// Placeholder
-  ///
-  /// In en, this message translates to:
-  /// **'Go online and receive delivery assignments here (coming soon).'**
-  String get driverSoon;
-
   /// Company (or companies) the driver works for
   ///
   /// In en, this message translates to:
@@ -485,11 +479,11 @@ abstract class AppLocalizations {
   /// **'GAARSI Driver'**
   String get driverAppBar;
 
-  /// Home screen greeting
+  /// Greeting at the top of the customer and driver home screens
   ///
   /// In en, this message translates to:
   /// **'Hello, {name}'**
-  String customerGreeting(String name);
+  String greeting(String name);
 
   /// Home screen line under the greeting
   ///
@@ -580,6 +574,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'To'**
   String get deliveryTo;
+
+  /// Driver status title when online
+  ///
+  /// In en, this message translates to:
+  /// **'You are online'**
+  String get availabilityOnline;
+
+  /// Driver status text when online
+  ///
+  /// In en, this message translates to:
+  /// **'Your company can send you new jobs.'**
+  String get availabilityOnlineBody;
+
+  /// Driver status title when offline
+  ///
+  /// In en, this message translates to:
+  /// **'You are offline'**
+  String get availabilityOffline;
+
+  /// Driver status text when offline
+  ///
+  /// In en, this message translates to:
+  /// **'Go online to receive new jobs.'**
+  String get availabilityOfflineBody;
+
+  /// Screen reader label of the online/offline switch
+  ///
+  /// In en, this message translates to:
+  /// **'Available for jobs'**
+  String get availabilitySwitch;
+
+  /// Shown when going online or offline fails
+  ///
+  /// In en, this message translates to:
+  /// **'Could not change your status. {reason}'**
+  String availabilityFailed(String reason);
+
+  /// Driver home section heading
+  ///
+  /// In en, this message translates to:
+  /// **'Today\'s jobs'**
+  String get todaysJobs;
+
+  /// Loading state of the job list
+  ///
+  /// In en, this message translates to:
+  /// **'Loading your jobs...'**
+  String get jobsLoading;
+
+  /// Error state of the job list
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load your jobs.'**
+  String get jobsLoadFailed;
+
+  /// Empty job list title
+  ///
+  /// In en, this message translates to:
+  /// **'No jobs right now'**
+  String get noJobs;
+
+  /// Empty job list text while online
+  ///
+  /// In en, this message translates to:
+  /// **'New jobs from your company will appear here.'**
+  String get noJobsOnlineBody;
+
+  /// Empty job list text while offline
+  ///
+  /// In en, this message translates to:
+  /// **'Go online to start receiving jobs.'**
+  String get noJobsOfflineBody;
 }
 
 class _AppLocalizationsDelegate
