@@ -113,6 +113,110 @@ const seedStaff = () => [
   },
 ];
 let staff = seedStaff();
+
+// Super Admin companies (FR-ADM-02 to 04), like /api/v1/admin/companies. Borama Express is the
+// company the company accounts above belong to; the pending applicant is u-pending.
+const BORAMA = 'c1000000-0000-4000-8000-000000000001';
+const SWIFT = 'c1000000-0000-4000-8000-000000000002';
+const day = (n) => new Date(Date.UTC(2026, 11, n, 7, 30)).toISOString();
+const seedCompanies = () => [
+  {
+    id: BORAMA,
+    name: 'Borama Express',
+    slug: 'borama-express',
+    status: 'ACTIVE',
+    statusReason: null,
+    contactPhone: '+252634000100',
+    contactEmail: null,
+    createdAt: day(1),
+    approvedAt: day(2),
+    admin: { fullName: 'Hodan Admin', phone: '+252630000002' },
+    drivers: 2,
+    staff: 2,
+  },
+  {
+    id: SWIFT,
+    name: 'Hargeisa Swift',
+    slug: 'hargeisa-swift',
+    status: 'PENDING',
+    statusReason: null,
+    contactPhone: '+252634000200',
+    contactEmail: 'hello@swift.example',
+    createdAt: day(10),
+    approvedAt: null,
+    admin: { fullName: 'New Applicant', phone: '+252630000006' },
+    drivers: 0,
+    staff: 1,
+  },
+  {
+    id: 'c1000000-0000-4000-8000-000000000003',
+    name: 'Berbera Couriers',
+    slug: 'berbera-couriers',
+    status: 'PENDING',
+    statusReason: null,
+    contactPhone: '+252634000300',
+    contactEmail: null,
+    createdAt: day(12),
+    approvedAt: null,
+    admin: { fullName: 'Faisal Applicant', phone: '+252630000031' },
+    drivers: 0,
+    staff: 1,
+  },
+  {
+    id: 'c1000000-0000-4000-8000-000000000004',
+    name: 'Burao Fast',
+    slug: 'burao-fast',
+    status: 'SUSPENDED',
+    statusReason: 'Unpaid platform fees',
+    contactPhone: null,
+    contactEmail: null,
+    createdAt: day(3),
+    approvedAt: day(4),
+    admin: { fullName: 'Ahmed Owner', phone: '+252630000041' },
+    drivers: 4,
+    staff: 1,
+  },
+  {
+    id: 'c1000000-0000-4000-8000-000000000005',
+    name: 'Erigavo Express',
+    slug: 'erigavo-express',
+    status: 'REJECTED',
+    statusReason: 'We could not verify the business licence.',
+    contactPhone: null,
+    contactEmail: null,
+    createdAt: day(5),
+    approvedAt: null,
+    admin: { fullName: 'Nimco Applicant', phone: '+252630000051' },
+    drivers: 0,
+    staff: 1,
+  },
+];
+let companies = seedCompanies();
+const companyHistory = new Map();
+const ADMIN_ACTIONS = {
+  approve: { from: 'PENDING', to: 'ACTIVE', audit: 'company.approved' },
+  reject: { from: 'PENDING', to: 'REJECTED', audit: 'company.rejected' },
+  suspend: { from: 'ACTIVE', to: 'SUSPENDED', audit: 'company.suspended' },
+  activate: { from: 'SUSPENDED', to: 'ACTIVE', audit: 'company.activated' },
+};
+const historyOf = (c) => [
+  ...(companyHistory.get(c.id) ?? []),
+  {
+    action: 'company.registered',
+    at: c.createdAt,
+    actor: c.admin ? { fullName: c.admin.fullName, role: 'COMPANY_ADMIN' } : null,
+    reason: null,
+  },
+];
+const companyDetail = (c) => {
+  const { drivers: d, staff: s, ...rest } = c;
+  return {
+    ...rest,
+    approvedBy: c.approvedAt ? { fullName: 'Platform Admin' } : null,
+    members: { admins: 1, staff: s - 1, drivers: d },
+    history: historyOf(c),
+  };
+};
 const SETTINGS_FIELDS = {
   name: (v) => typeof v === 'string' && v.trim().length >= 2 && v.length <= 120,
   contactPhone: (v) => v === null || v === '' || /^\+[1-9][0-9]{7,14}$/.test(v),
@@ -253,7 +357,10 @@ const DETAIL_FIELDS = [
 const pick = (fields) => (d) => Object.fromEntries(fields.map((f) => [f, d[f]]));
 const summary = pick(SUMMARY_FIELDS);
 const detail = pick(DETAIL_FIELDS);
-const byId = new Map(Object.entries(users).map(([phone, u]) => [u.id, { ...u, phone }]));
+// The same objects as `users`, so a change (an approved applicant) shows in /me at once.
+const byId = new Map(
+  Object.entries(users).map(([phone, u]) => [u.id, Object.assign(u, { phone })]),
+);
 
 let n = 0;
 const access = new Map(); // token -> user id
@@ -293,6 +400,18 @@ const server = createServer(async (req, res) => {
     }
     if (u.pending) {
       return error(res, 403, 'COMPANY_SUSPENDED', 'Your company is waiting for approval by GAARSI');
+    }
+    // BR-10, like the real API: a suspended or rejected company's people cannot sign in.
+    const blocked = u.memberships.find((m) => m.companyStatus !== 'ACTIVE');
+    if (blocked && u.memberships.every((m) => m.companyStatus !== 'ACTIVE')) {
+      return error(
+        res,
+        403,
+        'COMPANY_SUSPENDED',
+        blocked.companyStatus === 'REJECTED'
+          ? 'Your company application was not approved'
+          : 'Your company account has been suspended',
+      );
     }
     return send(res, 200, { user: { id: u.id }, ...issue(u.id) });
   }
@@ -334,6 +453,81 @@ const server = createServer(async (req, res) => {
       },
       memberships: u.memberships,
     });
+  }
+
+  // Super Admin companies (GET list and one; POST approve, reject, suspend, activate).
+  if (url.pathname.startsWith('/api/v1/admin/companies')) {
+    const token = (req.headers.authorization ?? '').replace(/^Bearer /, '');
+    const u = byId.get(access.get(token));
+    if (!u) return error(res, 401, 'UNAUTHENTICATED', 'Authentication required');
+    if (u.platformRole !== 'SUPER_ADMIN')
+      return error(res, 403, 'FORBIDDEN', 'You do not have access to this');
+    const [, , , , , id, action] = url.pathname.split('/');
+    if (req.method === 'GET' && !id) {
+      const q = (url.searchParams.get('q') ?? '').toLowerCase();
+      const match = (c) =>
+        !q ||
+        [c.name, c.slug, c.contactPhone, c.admin?.fullName, c.admin?.phone].some((v) =>
+          (v ?? '').toLowerCase().includes(q),
+        );
+      const order = (a, b) =>
+        (b.status === 'PENDING') - (a.status === 'PENDING') ||
+        (a.status === 'PENDING' ? a.createdAt.localeCompare(b.createdAt) : 0) ||
+        a.name.localeCompare(b.name);
+      return send(res, 200, { data: companies.filter(match).sort(order) });
+    }
+    const c = companies.find((x) => x.id === id);
+    if (!c) return error(res, 404, 'NOT_FOUND', 'Not found');
+    if (req.method === 'GET' && !action) return send(res, 200, { company: companyDetail(c) });
+    const t = ADMIN_ACTIONS[action];
+    if (req.method !== 'POST' || !t) return error(res, 404, 'NOT_FOUND', 'Not found');
+    const needsReason = action === 'reject' || action === 'suspend';
+    if (needsReason && (typeof body.reason !== 'string' || body.reason.trim().length < 3))
+      return error(res, 400, 'VALIDATION_ERROR', 'Some fields are missing or invalid');
+    if (c.status !== t.from)
+      return error(
+        res,
+        409,
+        'INVALID_TRANSITION',
+        `A ${c.status.toLowerCase()} company cannot be changed this way`,
+      );
+    stats.companyActions = (stats.companyActions ?? 0) + 1;
+    c.status = t.to;
+    c.statusReason = needsReason ? body.reason.trim() : null;
+    if (action === 'approve') c.approvedAt = new Date().toISOString();
+    companyHistory.set(c.id, [
+      {
+        action: t.audit,
+        at: new Date().toISOString(),
+        actor: { fullName: u.fullName, role: 'SUPER_ADMIN' },
+        reason: needsReason ? c.statusReason : null,
+      },
+      ...(companyHistory.get(c.id) ?? []),
+    ]);
+    // What the company's people see, like the real API.
+    if (c.id === SWIFT && action === 'approve') {
+      const applicant = users['+252630000006'];
+      applicant.pending = false;
+      applicant.memberships = [
+        { companyId: SWIFT, companyName: c.name, companyStatus: 'ACTIVE', role: 'COMPANY_ADMIN' },
+      ];
+    }
+    if (c.id === BORAMA) {
+      company.companyStatus = c.status;
+      for (const person of Object.values(users))
+        for (const m of person.memberships) if (m.companyId === 'c-1') m.companyStatus = c.status;
+      if (action === 'suspend') {
+        // Every session of the company's people ends at once.
+        const ids = new Set(
+          Object.values(users)
+            .filter((p) => p.memberships.some((m) => m.companyId === 'c-1'))
+            .map((p) => p.id),
+        );
+        for (const [t2, uid] of access) if (ids.has(uid)) access.delete(t2);
+        for (const [t2, e] of refresh) if (ids.has(e.userId)) refresh.delete(t2);
+      }
+    }
+    return send(res, 200, { company: companyDetail(c) });
   }
 
   // Company settings and staff accounts, like the real API: settings readable by both company
@@ -633,6 +827,10 @@ const server = createServer(async (req, res) => {
     company.companyStatus = 'ACTIVE';
     drivers = seedDrivers();
     companySettings = seedSettings();
+    companies = seedCompanies();
+    companyHistory.clear();
+    stats.companyActions = 0;
+    Object.assign(users['+252630000006'], { pending: true, memberships: [] });
     staff = seedStaff();
     stats.settingsSaves = 0;
     deliveries = seedDeliveries();
