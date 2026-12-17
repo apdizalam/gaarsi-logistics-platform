@@ -44,6 +44,31 @@ const users = {
     pending: true,
   },
 };
+const seedDrivers = () => [
+  {
+    id: '7f1c2a9e-0000-4000-8000-000000000001',
+    userId: 'u-driver',
+    fullName: 'Omar Driver',
+    phone: '+252630000004',
+    vehicleType: 'Motorbike',
+    plateNumber: 'BRM 1234',
+    availability: 'ONLINE',
+    membershipStatus: 'ACTIVE',
+    awaitingFirstLogin: false,
+  },
+  {
+    id: '7f1c2a9e-0000-4000-8000-000000000002',
+    userId: 'u-driver-2',
+    fullName: 'Sahra Warsame',
+    phone: '+252630000010',
+    vehicleType: 'Tuk-tuk',
+    plateNumber: null,
+    availability: 'OFFLINE',
+    membershipStatus: 'ACTIVE',
+    awaitingFirstLogin: true,
+  },
+];
+let drivers = seedDrivers();
 const byId = new Map(Object.entries(users).map(([phone, u]) => [u.id, { ...u, phone }]));
 
 let n = 0;
@@ -127,6 +152,60 @@ const server = createServer(async (req, res) => {
     });
   }
 
+  // Company drivers (GET, POST, PATCH /api/v1/company/drivers), like the real API.
+  if (url.pathname.startsWith('/api/v1/company/drivers')) {
+    const token = (req.headers.authorization ?? '').replace(/^Bearer /, '');
+    const u = byId.get(access.get(token));
+    if (!u) return error(res, 401, 'UNAUTHENTICATED', 'Authentication required');
+    const role = u.memberships[0]?.role;
+    if (role !== 'COMPANY_ADMIN' && role !== 'COMPANY_STAFF')
+      return error(res, 403, 'FORBIDDEN', 'You do not have access to this');
+    const id = url.pathname.split('/')[5];
+    if (req.method === 'GET' && !id) return send(res, 200, { data: drivers });
+    if (role !== 'COMPANY_ADMIN')
+      return error(res, 403, 'FORBIDDEN', 'You do not have access to this');
+    if (req.method === 'POST' && !id) {
+      if (!/^\+[1-9][0-9]{7,14}$/.test(body.phone ?? '') || !body.fullName || !body.vehicleType)
+        return error(res, 400, 'VALIDATION_ERROR', 'Some fields are missing or invalid');
+      if (drivers.some((d) => d.phone === body.phone) || users[body.phone])
+        return error(res, 409, 'PHONE_IN_USE', 'An account with this phone number already exists');
+      n += 1;
+      const driver = {
+        id: `7f1c2a9e-0000-4000-8000-${String(100 + n).padStart(12, '0')}`,
+        userId: `u-new-${n}`,
+        fullName: body.fullName,
+        phone: body.phone,
+        vehicleType: body.vehicleType,
+        plateNumber: body.plateNumber || null,
+        availability: 'OFFLINE',
+        membershipStatus: 'ACTIVE',
+        awaitingFirstLogin: true,
+      };
+      drivers.push(driver);
+      res.setHeader('cache-control', 'no-store');
+      return send(res, 201, {
+        driver,
+        temporaryPassword: 'Kq7m-Xp3r-Hn8w',
+        temporaryPasswordExpiresAt: new Date(Date.now() + 7 * 864e5).toISOString(),
+      });
+    }
+    if (req.method === 'PATCH' && id) {
+      const driver = drivers.find((d) => d.id === id);
+      if (!driver) return error(res, 404, 'NOT_FOUND', 'Not found');
+      if (Object.keys(body).length === 0)
+        return error(res, 400, 'VALIDATION_ERROR', 'Some fields are missing or invalid');
+      if (body.fullName !== undefined) driver.fullName = body.fullName;
+      if (body.vehicleType !== undefined) driver.vehicleType = body.vehicleType;
+      if (body.plateNumber !== undefined) driver.plateNumber = body.plateNumber || null;
+      if (body.status) {
+        driver.membershipStatus = body.status;
+        if (body.status === 'DISABLED') driver.availability = 'OFFLINE';
+      }
+      return send(res, 200, { driver });
+    }
+    return error(res, 404, 'NOT_FOUND', 'Not found');
+  }
+
   // Test controls (this mock only).
   if (url.pathname === '/__test/expire-access') {
     access.clear();
@@ -141,6 +220,7 @@ const server = createServer(async (req, res) => {
   if (url.pathname === '/__test/reset') {
     for (const u of Object.values(users)) for (const m of u.memberships) m.companyStatus = 'ACTIVE';
     company.companyStatus = 'ACTIVE';
+    drivers = seedDrivers();
     Object.assign(stats, { refreshCalls: 0, reuseDetected: 0, logouts: 0 });
     return send(res, 200, { ok: true });
   }

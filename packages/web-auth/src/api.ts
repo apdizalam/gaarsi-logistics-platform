@@ -63,4 +63,16 @@ export const api = {
     call<void>('/api/v1/auth/logout', { method: 'POST', body: JSON.stringify({ refreshToken }) }),
   me: (accessToken: string) =>
     call<Me>('/api/v1/me', { headers: { authorization: `Bearer ${accessToken}` } }),
+  /** Any other backend call, as the signed-in user. Server-side only, like the rest. */
+  authed: <T>(
+    accessToken: string,
+    method: 'GET' | 'POST' | 'PATCH',
+    path: string,
+    body?: unknown,
+  ) =>
+    call<T>(path, {
+      method,
+      headers: { authorization: `Bearer ${accessToken}` },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    }),
 };

@@ -10,6 +10,18 @@ async function CompanySidebar() {
   return <CompanyNav companyName={company.companyName} />;
 }
 
+/**
+ * While the session is read: the navy sidebar's place, without links. (The links need the
+ * current path, which a page like /drivers/[id] knows only at request time.)
+ */
+function SidebarPlaceholder() {
+  return (
+    <div aria-hidden className="bg-navy px-5 pt-6 text-white md:h-screen md:w-64 md:shrink-0">
+      <p className="font-display text-xl font-extrabold tracking-wide">GAARSI</p>
+    </div>
+  );
+}
+
 /** Company header: who is signed in, their role, and Log out. */
 async function CompanyHeader() {
   const { me, company, roleLabel } = await currentUser();
@@ -56,7 +68,7 @@ export default function DashboardLayout({ children }: LayoutProps<'/'>) {
       >
         Skip to content
       </a>
-      <Suspense fallback={<CompanyNav companyName="Company Dashboard" />}>
+      <Suspense fallback={<SidebarPlaceholder />}>
         <CompanySidebar />
       </Suspense>
       <div className="flex min-w-0 flex-1 flex-col">
