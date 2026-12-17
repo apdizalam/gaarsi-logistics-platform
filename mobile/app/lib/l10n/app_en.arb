@@ -298,10 +298,6 @@
   "@newDelivery": {
     "description": "Button that starts creating a delivery"
   },
-  "newDeliverySoon": "Creating deliveries arrives in the next update.",
-  "@newDeliverySoon": {
-    "description": "Shown while delivery creation is not built yet"
-  },
   "activeDeliveries": "Active deliveries",
   "@activeDeliveries": {
     "description": "Home screen section heading"
@@ -417,5 +413,256 @@
   "noJobsOfflineBody": "Go online to start receiving jobs.",
   "@noJobsOfflineBody": {
     "description": "Empty job list text while offline"
+  },
+  "stepOf": "Step {current} of {total}",
+  "@stepOf": {
+    "description": "Progress above each step of the delivery form",
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "stepCompany": "Choose a company",
+  "@stepCompany": {
+    "description": "Title of step 1"
+  },
+  "stepPlaces": "Pickup and destination",
+  "@stepPlaces": {
+    "description": "Title of step 2"
+  },
+  "stepParcel": "Recipient and parcel",
+  "@stepParcel": {
+    "description": "Title of step 3"
+  },
+  "back": "Back",
+  "@back": {
+    "description": "Button: previous step"
+  },
+  "continueAction": "Continue",
+  "@continueAction": {
+    "description": "Button: next step"
+  },
+  "reviewAction": "Review",
+  "@reviewAction": {
+    "description": "Button on the last step: open the review"
+  },
+  "companiesLoading": "Loading companies...",
+  "@companiesLoading": {
+    "description": "Loading state of the company list"
+  },
+  "companiesLoadFailed": "Could not load the companies.",
+  "@companiesLoadFailed": {
+    "description": "Error state of the company list"
+  },
+  "noCompanies": "No company is available right now",
+  "@noCompanies": {
+    "description": "Empty company list title"
+  },
+  "noCompaniesBody": "Companies appear here when they serve your area. Please try again later.",
+  "@noCompaniesBody": {
+    "description": "Empty company list text"
+  },
+  "companyRequired": "Choose a company to continue.",
+  "@companyRequired": {
+    "description": "Validation: no company chosen"
+  },
+  "pickup": "Pickup",
+  "@pickup": {
+    "description": "Where the parcel is collected"
+  },
+  "destination": "Destination",
+  "@destination": {
+    "description": "Where the parcel goes"
+  },
+  "pickOnMap": "Pick on map",
+  "@pickOnMap": {
+    "description": "Button: open the map picker"
+  },
+  "savedPlaces": "Saved places",
+  "@savedPlaces": {
+    "description": "Button and sheet title: saved places"
+  },
+  "pinOnMap": "Pin on the map",
+  "@pinOnMap": {
+    "description": "A place chosen on the map (not a saved place)"
+  },
+  "removePin": "Remove the pin",
+  "@removePin": {
+    "description": "Tooltip: remove the chosen map pin"
+  },
+  "saveThisPlace": "Save this place",
+  "@saveThisPlace": {
+    "description": "Button and dialog title: save the pin as a saved place"
+  },
+  "landmarkLabel": "Landmark or description",
+  "@landmarkLabel": {
+    "description": "Field: describe the place in words"
+  },
+  "landmarkHint": "For example: behind the central market, blue gate",
+  "@landmarkHint": {
+    "description": "Example inside the landmark field"
+  },
+  "placeRequired": "Pick a spot on the map, choose a saved place or describe the place.",
+  "@placeRequired": {
+    "description": "Validation: no pin and no description"
+  },
+  "landmarkTooShort": "Describe the place in a few more words.",
+  "@landmarkTooShort": {
+    "description": "Validation: description too short"
+  },
+  "samePlace": "Pickup and destination cannot be the same place.",
+  "@samePlace": {
+    "description": "Validation: same pin twice"
+  },
+  "mapPickerHint": "Move the map until the pin is on the right spot, or tap the spot.",
+  "@mapPickerHint": {
+    "description": "Instructions above the map picker"
+  },
+  "useThisSpot": "Use this spot",
+  "@useThisSpot": {
+    "description": "Button: confirm the map pin"
+  },
+  "savedPlacesFailed": "Could not load your saved places.",
+  "@savedPlacesFailed": {
+    "description": "Error state of the saved places sheet"
+  },
+  "noSavedPlaces": "No saved places yet",
+  "@noSavedPlaces": {
+    "description": "Empty saved places title"
+  },
+  "noSavedPlacesBody": "Pick a spot on the map, then choose Save this place.",
+  "@noSavedPlacesBody": {
+    "description": "Empty saved places text"
+  },
+  "placeLabel": "Name of the place",
+  "@placeLabel": {
+    "description": "Field: saved place name"
+  },
+  "placeLabelHint": "For example: Home, Shop",
+  "@placeLabelHint": {
+    "description": "Example inside the place name field"
+  },
+  "save": "Save",
+  "@save": {
+    "description": "Button"
+  },
+  "cancel": "Cancel",
+  "@cancel": {
+    "description": "Button"
+  },
+  "placeSaved": "Saved as {label}.",
+  "@placeSaved": {
+    "description": "Shown after saving a place",
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "placeSaveFailed": "Could not save the place. {reason}",
+  "@placeSaveFailed": {
+    "description": "Shown when saving a place fails",
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "recipientName": "Recipient's name",
+  "@recipientName": {
+    "description": "Field"
+  },
+  "recipientPhone": "Recipient's phone number",
+  "@recipientPhone": {
+    "description": "Field"
+  },
+  "phoneInvalid": "Enter a phone number with 7 to 15 digits, for example +252 63 4000001.",
+  "@phoneInvalid": {
+    "description": "Validation: bad phone number"
+  },
+  "parcelDescription": "What are you sending?",
+  "@parcelDescription": {
+    "description": "Field: parcel description"
+  },
+  "parcelHint": "For example: documents, a small box of clothes",
+  "@parcelHint": {
+    "description": "Example inside the parcel field"
+  },
+  "parcelSize": "Parcel size",
+  "@parcelSize": {
+    "description": "Heading of the size choice"
+  },
+  "sizeSmall": "Small",
+  "@sizeSmall": {
+    "description": "Parcel size"
+  },
+  "sizeSmallHint": "Fits in a bag",
+  "@sizeSmallHint": {
+    "description": "What small means"
+  },
+  "sizeMedium": "Medium",
+  "@sizeMedium": {
+    "description": "Parcel size"
+  },
+  "sizeMediumHint": "A box one person can carry",
+  "@sizeMediumHint": {
+    "description": "What medium means"
+  },
+  "sizeLarge": "Large",
+  "@sizeLarge": {
+    "description": "Parcel size"
+  },
+  "sizeLargeHint": "Needs two people or a vehicle",
+  "@sizeLargeHint": {
+    "description": "What large means"
+  },
+  "sizeRequired": "Choose a parcel size.",
+  "@sizeRequired": {
+    "description": "Validation: no size chosen"
+  },
+  "notesLabel": "Notes for the driver (optional)",
+  "@notesLabel": {
+    "description": "Field"
+  },
+  "tooLong": "Too long: {max} characters at most.",
+  "@tooLong": {
+    "description": "Validation: text too long",
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "reviewTitle": "Check your request",
+  "@reviewTitle": {
+    "description": "Review screen title"
+  },
+  "reviewCompany": "Company",
+  "@reviewCompany": {
+    "description": "Review row label"
+  },
+  "reviewRecipient": "Recipient",
+  "@reviewRecipient": {
+    "description": "Review row label"
+  },
+  "reviewParcel": "Parcel",
+  "@reviewParcel": {
+    "description": "Review row label"
+  },
+  "reviewNotes": "Notes",
+  "@reviewNotes": {
+    "description": "Review row label"
+  },
+  "reviewNextUpdate": "The fee from the company and sending your request arrive in the next update.",
+  "@reviewNextUpdate": {
+    "description": "Note on the review screen while sending is not built"
+  },
+  "editRequest": "Back to edit",
+  "@editRequest": {
+    "description": "Button on the review screen"
   }
 }

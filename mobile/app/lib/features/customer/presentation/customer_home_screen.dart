@@ -1,9 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/design/design_system.dart';
 import '../../../core/l10n/l10n.dart';
+import '../../../core/router/routes.dart';
 import '../../auth/application/auth_controller.dart';
 import '../../deliveries/application/my_deliveries.dart';
 import '../../deliveries/presentation/delivery_list.dart';
@@ -54,11 +56,7 @@ class CustomerHomeScreen extends ConsumerWidget {
                     key: const Key('new-delivery'),
                     label: l10n.newDelivery,
                     icon: LucideIcons.plus,
-                    onPressed: () => ScaffoldMessenger.of(context)
-                      ..hideCurrentSnackBar()
-                      ..showSnackBar(
-                        SnackBar(content: Text(l10n.newDeliverySoon)),
-                      ),
+                    onPressed: () => context.push(Routes.newDelivery),
                   ),
                   const SizedBox(height: GaarsiSpacing.xl),
                   Text(l10n.activeDeliveries, style: GaarsiTypography.h4),

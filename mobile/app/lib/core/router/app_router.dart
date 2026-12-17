@@ -11,6 +11,7 @@ import '../../features/auth/presentation/splash_screen.dart';
 import '../../features/customer/presentation/customer_shell.dart';
 import '../../features/driver/presentation/driver_shell.dart';
 import '../../features/home/presentation/home_screen.dart';
+import '../../features/new_delivery/presentation/new_delivery_screen.dart';
 import 'routes.dart';
 
 /// App routes. Every navigation passes [authRedirect], which keeps each role in its own shell.
@@ -46,6 +47,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: Routes.customer,
         builder: (context, state) => const CustomerShell(),
+      ),
+      GoRoute(
+        path: Routes.newDelivery,
+        builder: (context, state) => const NewDeliveryScreen(),
       ),
       GoRoute(
         path: Routes.driver,

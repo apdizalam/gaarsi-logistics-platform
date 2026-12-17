@@ -235,10 +235,6 @@ class AppLocalizationsSo extends AppLocalizations {
   String get newDelivery => 'Gaarsiin cusub';
 
   @override
-  String get newDeliverySoon =>
-      'Samaynta gaarsiinta waxay imanaysaa cusboonaysiinta xigta.';
-
-  @override
   String get activeDeliveries => 'Gaarsiinta socota';
 
   @override
@@ -319,4 +315,191 @@ class AppLocalizationsSo extends AppLocalizations {
   @override
   String get noJobsOfflineBody =>
       'Khadka gal si aad u bilowdo helitaanka shaqooyinka.';
+
+  @override
+  String stepOf(int current, int total) {
+    return 'Tallaabo $current ee $total';
+  }
+
+  @override
+  String get stepCompany => 'Dooro shirkad';
+
+  @override
+  String get stepPlaces => 'Meesha laga qaado iyo meesha loo geeyo';
+
+  @override
+  String get stepParcel => 'Qofka loo dirayo iyo xirmada';
+
+  @override
+  String get back => 'Dib u noqo';
+
+  @override
+  String get continueAction => 'Sii wad';
+
+  @override
+  String get reviewAction => 'Dib u eeg';
+
+  @override
+  String get companiesLoading => 'Shirkadaha waa la soo rarayaa...';
+
+  @override
+  String get companiesLoadFailed => 'Shirkadaha lama soo rari karin.';
+
+  @override
+  String get noCompanies => 'Hadda shirkad diyaar ah ma jirto';
+
+  @override
+  String get noCompaniesBody =>
+      'Shirkaduhu halkan ayay ka muuqdaan marka ay deegaankaaga u adeegaan. Fadlan mar dambe isku day.';
+
+  @override
+  String get companyRequired => 'Dooro shirkad si aad u sii wadato.';
+
+  @override
+  String get pickup => 'Meesha laga qaadayo';
+
+  @override
+  String get destination => 'Meesha loo geynayo';
+
+  @override
+  String get pickOnMap => 'Khariidadda ka dooro';
+
+  @override
+  String get savedPlaces => 'Meelaha la keydiyay';
+
+  @override
+  String get pinOnMap => 'Calaamad khariidadda ku taal';
+
+  @override
+  String get removePin => 'Ka saar calaamadda';
+
+  @override
+  String get saveThisPlace => 'Keydi meeshan';
+
+  @override
+  String get landmarkLabel => 'Calaamad ama sharaxaad';
+
+  @override
+  String get landmarkHint =>
+      'Tusaale: suuqa dhexe gadaashiisa, albaabka buluugga ah';
+
+  @override
+  String get placeRequired =>
+      'Khariidadda ka dooro meel, dooro meel la keydiyay ama sharax meesha.';
+
+  @override
+  String get landmarkTooShort => 'Meesha ku sharax dhawr eray oo kale.';
+
+  @override
+  String get samePlace =>
+      'Meesha laga qaadayo iyo meesha loo geynayo isku mid ma noqon karaan.';
+
+  @override
+  String get mapPickerHint =>
+      'Khariidadda dhaqaaji ilaa calaamaddu meesha saxda ah ku dhacdo, ama taabo meesha.';
+
+  @override
+  String get useThisSpot => 'Isticmaal meeshan';
+
+  @override
+  String get savedPlacesFailed => 'Meelaha aad keydisay lama soo rari karin.';
+
+  @override
+  String get noSavedPlaces => 'Weli meel la keydiyay ma jirto';
+
+  @override
+  String get noSavedPlacesBody =>
+      'Khariidadda ka dooro meel, kadibna dooro Keydi meeshan.';
+
+  @override
+  String get placeLabel => 'Magaca meesha';
+
+  @override
+  String get placeLabelHint => 'Tusaale: Guriga, Dukaanka';
+
+  @override
+  String get save => 'Keydi';
+
+  @override
+  String get cancel => 'Jooji';
+
+  @override
+  String placeSaved(String label) {
+    return 'Waxaa loo keydiyay $label.';
+  }
+
+  @override
+  String placeSaveFailed(String reason) {
+    return 'Meesha lama keydin karin. $reason';
+  }
+
+  @override
+  String get recipientName => 'Magaca qofka loo dirayo';
+
+  @override
+  String get recipientPhone => 'Lambarka taleefanka qofka loo dirayo';
+
+  @override
+  String get phoneInvalid =>
+      'Geli lambar taleefan oo leh 7 ilaa 15 tiro, tusaale +252 63 4000001.';
+
+  @override
+  String get parcelDescription => 'Maxaad diraysaa?';
+
+  @override
+  String get parcelHint => 'Tusaale: dukumiintiyo, sanduuq yar oo dhar ah';
+
+  @override
+  String get parcelSize => 'Cabbirka xirmada';
+
+  @override
+  String get sizeSmall => 'Yar';
+
+  @override
+  String get sizeSmallHint => 'Boorso ayuu ku qaadayaa';
+
+  @override
+  String get sizeMedium => 'Dhexdhexaad';
+
+  @override
+  String get sizeMediumHint => 'Sanduuq uu hal qof qaadi karo';
+
+  @override
+  String get sizeLarge => 'Weyn';
+
+  @override
+  String get sizeLargeHint => 'Wuxuu u baahan yahay laba qof ama gaadhi';
+
+  @override
+  String get sizeRequired => 'Dooro cabbirka xirmada.';
+
+  @override
+  String get notesLabel => 'Qoraal darawalka loogu talagalay (ikhtiyaari)';
+
+  @override
+  String tooLong(int max) {
+    return 'Aad bay u dheer tahay: ugu badnaan $max xaraf.';
+  }
+
+  @override
+  String get reviewTitle => 'Hubi codsigaaga';
+
+  @override
+  String get reviewCompany => 'Shirkadda';
+
+  @override
+  String get reviewRecipient => 'Qofka loo dirayo';
+
+  @override
+  String get reviewParcel => 'Xirmada';
+
+  @override
+  String get reviewNotes => 'Qoraal';
+
+  @override
+  String get reviewNextUpdate =>
+      'Lacagta shirkadda iyo dirista codsigaagu waxay imanayaan cusboonaysiinta xigta.';
+
+  @override
+  String get editRequest => 'Dib ugu noqo si aad wax uga beddesho';
 }

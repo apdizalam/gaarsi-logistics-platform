@@ -235,10 +235,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get newDelivery => 'New delivery';
 
   @override
-  String get newDeliverySoon =>
-      'Creating deliveries arrives in the next update.';
-
-  @override
   String get activeDeliveries => 'Active deliveries';
 
   @override
@@ -315,4 +311,190 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get noJobsOfflineBody => 'Go online to start receiving jobs.';
+
+  @override
+  String stepOf(int current, int total) {
+    return 'Step $current of $total';
+  }
+
+  @override
+  String get stepCompany => 'Choose a company';
+
+  @override
+  String get stepPlaces => 'Pickup and destination';
+
+  @override
+  String get stepParcel => 'Recipient and parcel';
+
+  @override
+  String get back => 'Back';
+
+  @override
+  String get continueAction => 'Continue';
+
+  @override
+  String get reviewAction => 'Review';
+
+  @override
+  String get companiesLoading => 'Loading companies...';
+
+  @override
+  String get companiesLoadFailed => 'Could not load the companies.';
+
+  @override
+  String get noCompanies => 'No company is available right now';
+
+  @override
+  String get noCompaniesBody =>
+      'Companies appear here when they serve your area. Please try again later.';
+
+  @override
+  String get companyRequired => 'Choose a company to continue.';
+
+  @override
+  String get pickup => 'Pickup';
+
+  @override
+  String get destination => 'Destination';
+
+  @override
+  String get pickOnMap => 'Pick on map';
+
+  @override
+  String get savedPlaces => 'Saved places';
+
+  @override
+  String get pinOnMap => 'Pin on the map';
+
+  @override
+  String get removePin => 'Remove the pin';
+
+  @override
+  String get saveThisPlace => 'Save this place';
+
+  @override
+  String get landmarkLabel => 'Landmark or description';
+
+  @override
+  String get landmarkHint =>
+      'For example: behind the central market, blue gate';
+
+  @override
+  String get placeRequired =>
+      'Pick a spot on the map, choose a saved place or describe the place.';
+
+  @override
+  String get landmarkTooShort => 'Describe the place in a few more words.';
+
+  @override
+  String get samePlace => 'Pickup and destination cannot be the same place.';
+
+  @override
+  String get mapPickerHint =>
+      'Move the map until the pin is on the right spot, or tap the spot.';
+
+  @override
+  String get useThisSpot => 'Use this spot';
+
+  @override
+  String get savedPlacesFailed => 'Could not load your saved places.';
+
+  @override
+  String get noSavedPlaces => 'No saved places yet';
+
+  @override
+  String get noSavedPlacesBody =>
+      'Pick a spot on the map, then choose Save this place.';
+
+  @override
+  String get placeLabel => 'Name of the place';
+
+  @override
+  String get placeLabelHint => 'For example: Home, Shop';
+
+  @override
+  String get save => 'Save';
+
+  @override
+  String get cancel => 'Cancel';
+
+  @override
+  String placeSaved(String label) {
+    return 'Saved as $label.';
+  }
+
+  @override
+  String placeSaveFailed(String reason) {
+    return 'Could not save the place. $reason';
+  }
+
+  @override
+  String get recipientName => 'Recipient\'s name';
+
+  @override
+  String get recipientPhone => 'Recipient\'s phone number';
+
+  @override
+  String get phoneInvalid =>
+      'Enter a phone number with 7 to 15 digits, for example +252 63 4000001.';
+
+  @override
+  String get parcelDescription => 'What are you sending?';
+
+  @override
+  String get parcelHint => 'For example: documents, a small box of clothes';
+
+  @override
+  String get parcelSize => 'Parcel size';
+
+  @override
+  String get sizeSmall => 'Small';
+
+  @override
+  String get sizeSmallHint => 'Fits in a bag';
+
+  @override
+  String get sizeMedium => 'Medium';
+
+  @override
+  String get sizeMediumHint => 'A box one person can carry';
+
+  @override
+  String get sizeLarge => 'Large';
+
+  @override
+  String get sizeLargeHint => 'Needs two people or a vehicle';
+
+  @override
+  String get sizeRequired => 'Choose a parcel size.';
+
+  @override
+  String get notesLabel => 'Notes for the driver (optional)';
+
+  @override
+  String tooLong(int max) {
+    return 'Too long: $max characters at most.';
+  }
+
+  @override
+  String get reviewTitle => 'Check your request';
+
+  @override
+  String get reviewCompany => 'Company';
+
+  @override
+  String get reviewRecipient => 'Recipient';
+
+  @override
+  String get reviewParcel => 'Parcel';
+
+  @override
+  String get reviewNotes => 'Notes';
+
+  @override
+  String get reviewNextUpdate =>
+      'The fee from the company and sending your request arrive in the next update.';
+
+  @override
+  String get editRequest => 'Back to edit';
 }
