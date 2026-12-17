@@ -6,6 +6,7 @@ import '../../../core/l10n/l10n.dart';
 import '../../../core/l10n/language_switch.dart';
 
 import '../../auth/presentation/widgets/profile_panel.dart';
+import 'customer_home_screen.dart';
 
 /// The customer's own shell: Home, Deliveries and Profile.
 class CustomerShell extends StatefulWidget {
@@ -22,8 +23,8 @@ class _CustomerShellState extends State<CustomerShell> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final body = switch (_tab) {
-      0 => ComingSoon(l10n.customerHomeSoon),
-      1 => ComingSoon(l10n.customerHistorySoon),
+      0 => const CustomerHomeScreen(),
+      1 => const CustomerDeliveriesScreen(),
       _ => const ProfilePanel(),
     };
     return Scaffold(
@@ -37,9 +38,21 @@ class _CustomerShellState extends State<CustomerShell> {
         selectedIndex: _tab,
         onSelected: (i) => setState(() => _tab = i),
         items: [
-          GaarsiNavItem(icon: LucideIcons.house, label: l10n.navHome),
-          GaarsiNavItem(icon: LucideIcons.package, label: l10n.navDeliveries),
-          GaarsiNavItem(icon: LucideIcons.user, label: l10n.navProfile),
+          GaarsiNavItem(
+            key: const Key('nav-home'),
+            icon: LucideIcons.house,
+            label: l10n.navHome,
+          ),
+          GaarsiNavItem(
+            key: const Key('nav-deliveries'),
+            icon: LucideIcons.package,
+            label: l10n.navDeliveries,
+          ),
+          GaarsiNavItem(
+            key: const Key('nav-profile'),
+            icon: LucideIcons.user,
+            label: l10n.navProfile,
+          ),
         ],
       ),
     );
