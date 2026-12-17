@@ -1,7 +1,10 @@
 import 'dart:async';
 
+import 'package:flutter/widgets.dart' show SizedBox;
 import 'package:flutter_riverpod/misc.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:gaarsi/core/l10n/locale_controller.dart';
+import 'package:gaarsi/core/map/gaarsi_map.dart';
 import 'package:gaarsi/features/auth/data/auth_repository.dart';
 import 'package:gaarsi/features/auth/data/token_store.dart';
 import 'package:gaarsi/features/auth/domain/auth_models.dart';
@@ -9,6 +12,8 @@ import 'package:gaarsi/features/deliveries/data/deliveries_repository.dart';
 import 'package:gaarsi/features/deliveries/domain/delivery.dart';
 import 'package:gaarsi/features/driver/data/driver_repository.dart';
 import 'package:gaarsi/features/health/data/health_repository.dart';
+import 'package:gaarsi/features/new_delivery/data/new_delivery_repository.dart';
+import 'package:gaarsi/features/new_delivery/domain/delivery_draft.dart';
 
 AppUser customer({bool mustChange = false}) => AppUser(
   id: 'u-customer',
@@ -246,6 +251,60 @@ class FakeDriverRepository implements DriverRepository {
   }
 }
 
+/// Companies and saved places without a server. Each `next...` is a value, an
+/// [ApiException] to throw, or a [Completer] that keeps the request pending.
+class FakeNewDeliveryRepository implements NewDeliveryRepository {
+  FakeNewDeliveryRepository({
+    this.nextCompanies = const <AvailableCompany>[
+      AvailableCompany(id: 'c-1', name: 'Borama Express', area: 'Hargeisa'),
+      AvailableCompany(id: 'c-2', name: 'Berbera Cargo'),
+    ],
+    this.nextPlaces = const <SavedPlace>[],
+  });
+
+  Object nextCompanies;
+  Object nextPlaces;
+
+  /// null: save and return the place.
+  Object? nextSave;
+  int companyCalls = 0;
+  final List<(String, LatLng, String?)> saved = [];
+
+  static Future<T> _answer<T>(Object next) async => switch (next) {
+    final T value => value,
+    final ApiException e => throw e,
+    final Completer<T> c => c.future,
+    _ => throw StateError('unexpected $next'),
+  };
+
+  @override
+  Future<List<AvailableCompany>> companies(String accessToken, {LatLng? near}) {
+    companyCalls++;
+    return _answer<List<AvailableCompany>>(nextCompanies);
+  }
+
+  @override
+  Future<List<SavedPlace>> places(String accessToken) =>
+      _answer<List<SavedPlace>>(nextPlaces);
+
+  @override
+  Future<SavedPlace> savePlace(
+    String accessToken, {
+    required String label,
+    required LatLng point,
+    String? landmark,
+  }) async {
+    saved.add((label, point, landmark));
+    if (nextSave != null) return _answer<SavedPlace>(nextSave!);
+    return SavedPlace(
+      id: 'p-${saved.length}',
+      label: label,
+      point: point,
+      landmark: landmark,
+    );
+  }
+}
+
 Delivery delivery(
   String id,
   String status, {
@@ -270,7 +329,12 @@ List<Override> appOverrides(
   MemoryLocaleStore? language,
   FakeDeliveriesRepository? deliveries,
   FakeDriverRepository? driver,
+  FakeNewDeliveryRepository? newDelivery,
 }) => [
+  newDeliveryRepositoryProvider.overrideWithValue(
+    newDelivery ?? FakeNewDeliveryRepository(),
+  ),
+  tileLayerProvider.overrideWithValue(const SizedBox.expand()),
   driverRepositoryProvider.overrideWithValue(driver ?? FakeDriverRepository()),
   authRepositoryProvider.overrideWithValue(repo),
   deliveriesRepositoryProvider.overrideWithValue(

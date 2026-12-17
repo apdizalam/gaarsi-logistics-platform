@@ -8,6 +8,7 @@ abstract final class Routes {
   static const register = '/register';
   static const changePassword = '/change-password';
   static const customer = '/customer';
+  static const newDelivery = '/customer/new-delivery';
   static const driver = '/driver';
   static const notSupported = '/account-not-supported';
 

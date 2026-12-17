@@ -19,6 +19,10 @@ class GaarsiTextField extends StatefulWidget {
     this.onSubmitted,
     this.autofillHints,
     this.enabled = true,
+    this.hintText,
+    this.maxLines = 1,
+    this.maxLength,
+    this.onChanged,
   });
 
   final String label;
@@ -32,6 +36,16 @@ class GaarsiTextField extends StatefulWidget {
   final ValueChanged<String>? onSubmitted;
   final Iterable<String>? autofillHints;
   final bool enabled;
+
+  /// Example text shown inside the empty field.
+  final String? hintText;
+
+  /// More than 1 for a multi-line field (never for passwords).
+  final int maxLines;
+
+  /// Shows a character counter and stops typing at the limit.
+  final int? maxLength;
+  final ValueChanged<String>? onChanged;
 
   @override
   State<GaarsiTextField> createState() => _GaarsiTextFieldState();
@@ -55,8 +69,14 @@ class _GaarsiTextFieldState extends State<GaarsiTextField> {
       autofillHints: widget.autofillHints,
       validator: widget.validator,
       onFieldSubmitted: widget.onSubmitted,
+      onChanged: widget.onChanged,
+      maxLines: widget.password ? 1 : widget.maxLines,
+      minLines: 1,
+      maxLength: widget.maxLength,
       decoration: InputDecoration(
         labelText: widget.label,
+        hintText: widget.hintText,
+        hintMaxLines: 2,
         helperText: widget.helperText,
         helperMaxLines: 2,
         errorMaxLines: 2,

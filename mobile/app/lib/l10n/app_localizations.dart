@@ -497,12 +497,6 @@ abstract class AppLocalizations {
   /// **'New delivery'**
   String get newDelivery;
 
-  /// Shown while delivery creation is not built yet
-  ///
-  /// In en, this message translates to:
-  /// **'Creating deliveries arrives in the next update.'**
-  String get newDeliverySoon;
-
   /// Home screen section heading
   ///
   /// In en, this message translates to:
@@ -646,6 +640,348 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Go online to start receiving jobs.'**
   String get noJobsOfflineBody;
+
+  /// Progress above each step of the delivery form
+  ///
+  /// In en, this message translates to:
+  /// **'Step {current} of {total}'**
+  String stepOf(int current, int total);
+
+  /// Title of step 1
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a company'**
+  String get stepCompany;
+
+  /// Title of step 2
+  ///
+  /// In en, this message translates to:
+  /// **'Pickup and destination'**
+  String get stepPlaces;
+
+  /// Title of step 3
+  ///
+  /// In en, this message translates to:
+  /// **'Recipient and parcel'**
+  String get stepParcel;
+
+  /// Button: previous step
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get back;
+
+  /// Button: next step
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get continueAction;
+
+  /// Button on the last step: open the review
+  ///
+  /// In en, this message translates to:
+  /// **'Review'**
+  String get reviewAction;
+
+  /// Loading state of the company list
+  ///
+  /// In en, this message translates to:
+  /// **'Loading companies...'**
+  String get companiesLoading;
+
+  /// Error state of the company list
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load the companies.'**
+  String get companiesLoadFailed;
+
+  /// Empty company list title
+  ///
+  /// In en, this message translates to:
+  /// **'No company is available right now'**
+  String get noCompanies;
+
+  /// Empty company list text
+  ///
+  /// In en, this message translates to:
+  /// **'Companies appear here when they serve your area. Please try again later.'**
+  String get noCompaniesBody;
+
+  /// Validation: no company chosen
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a company to continue.'**
+  String get companyRequired;
+
+  /// Where the parcel is collected
+  ///
+  /// In en, this message translates to:
+  /// **'Pickup'**
+  String get pickup;
+
+  /// Where the parcel goes
+  ///
+  /// In en, this message translates to:
+  /// **'Destination'**
+  String get destination;
+
+  /// Button: open the map picker
+  ///
+  /// In en, this message translates to:
+  /// **'Pick on map'**
+  String get pickOnMap;
+
+  /// Button and sheet title: saved places
+  ///
+  /// In en, this message translates to:
+  /// **'Saved places'**
+  String get savedPlaces;
+
+  /// A place chosen on the map (not a saved place)
+  ///
+  /// In en, this message translates to:
+  /// **'Pin on the map'**
+  String get pinOnMap;
+
+  /// Tooltip: remove the chosen map pin
+  ///
+  /// In en, this message translates to:
+  /// **'Remove the pin'**
+  String get removePin;
+
+  /// Button and dialog title: save the pin as a saved place
+  ///
+  /// In en, this message translates to:
+  /// **'Save this place'**
+  String get saveThisPlace;
+
+  /// Field: describe the place in words
+  ///
+  /// In en, this message translates to:
+  /// **'Landmark or description'**
+  String get landmarkLabel;
+
+  /// Example inside the landmark field
+  ///
+  /// In en, this message translates to:
+  /// **'For example: behind the central market, blue gate'**
+  String get landmarkHint;
+
+  /// Validation: no pin and no description
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a spot on the map, choose a saved place or describe the place.'**
+  String get placeRequired;
+
+  /// Validation: description too short
+  ///
+  /// In en, this message translates to:
+  /// **'Describe the place in a few more words.'**
+  String get landmarkTooShort;
+
+  /// Validation: same pin twice
+  ///
+  /// In en, this message translates to:
+  /// **'Pickup and destination cannot be the same place.'**
+  String get samePlace;
+
+  /// Instructions above the map picker
+  ///
+  /// In en, this message translates to:
+  /// **'Move the map until the pin is on the right spot, or tap the spot.'**
+  String get mapPickerHint;
+
+  /// Button: confirm the map pin
+  ///
+  /// In en, this message translates to:
+  /// **'Use this spot'**
+  String get useThisSpot;
+
+  /// Error state of the saved places sheet
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load your saved places.'**
+  String get savedPlacesFailed;
+
+  /// Empty saved places title
+  ///
+  /// In en, this message translates to:
+  /// **'No saved places yet'**
+  String get noSavedPlaces;
+
+  /// Empty saved places text
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a spot on the map, then choose Save this place.'**
+  String get noSavedPlacesBody;
+
+  /// Field: saved place name
+  ///
+  /// In en, this message translates to:
+  /// **'Name of the place'**
+  String get placeLabel;
+
+  /// Example inside the place name field
+  ///
+  /// In en, this message translates to:
+  /// **'For example: Home, Shop'**
+  String get placeLabelHint;
+
+  /// Button
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get save;
+
+  /// Button
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get cancel;
+
+  /// Shown after saving a place
+  ///
+  /// In en, this message translates to:
+  /// **'Saved as {label}.'**
+  String placeSaved(String label);
+
+  /// Shown when saving a place fails
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save the place. {reason}'**
+  String placeSaveFailed(String reason);
+
+  /// Field
+  ///
+  /// In en, this message translates to:
+  /// **'Recipient\'s name'**
+  String get recipientName;
+
+  /// Field
+  ///
+  /// In en, this message translates to:
+  /// **'Recipient\'s phone number'**
+  String get recipientPhone;
+
+  /// Validation: bad phone number
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a phone number with 7 to 15 digits, for example +252 63 4000001.'**
+  String get phoneInvalid;
+
+  /// Field: parcel description
+  ///
+  /// In en, this message translates to:
+  /// **'What are you sending?'**
+  String get parcelDescription;
+
+  /// Example inside the parcel field
+  ///
+  /// In en, this message translates to:
+  /// **'For example: documents, a small box of clothes'**
+  String get parcelHint;
+
+  /// Heading of the size choice
+  ///
+  /// In en, this message translates to:
+  /// **'Parcel size'**
+  String get parcelSize;
+
+  /// Parcel size
+  ///
+  /// In en, this message translates to:
+  /// **'Small'**
+  String get sizeSmall;
+
+  /// What small means
+  ///
+  /// In en, this message translates to:
+  /// **'Fits in a bag'**
+  String get sizeSmallHint;
+
+  /// Parcel size
+  ///
+  /// In en, this message translates to:
+  /// **'Medium'**
+  String get sizeMedium;
+
+  /// What medium means
+  ///
+  /// In en, this message translates to:
+  /// **'A box one person can carry'**
+  String get sizeMediumHint;
+
+  /// Parcel size
+  ///
+  /// In en, this message translates to:
+  /// **'Large'**
+  String get sizeLarge;
+
+  /// What large means
+  ///
+  /// In en, this message translates to:
+  /// **'Needs two people or a vehicle'**
+  String get sizeLargeHint;
+
+  /// Validation: no size chosen
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a parcel size.'**
+  String get sizeRequired;
+
+  /// Field
+  ///
+  /// In en, this message translates to:
+  /// **'Notes for the driver (optional)'**
+  String get notesLabel;
+
+  /// Validation: text too long
+  ///
+  /// In en, this message translates to:
+  /// **'Too long: {max} characters at most.'**
+  String tooLong(int max);
+
+  /// Review screen title
+  ///
+  /// In en, this message translates to:
+  /// **'Check your request'**
+  String get reviewTitle;
+
+  /// Review row label
+  ///
+  /// In en, this message translates to:
+  /// **'Company'**
+  String get reviewCompany;
+
+  /// Review row label
+  ///
+  /// In en, this message translates to:
+  /// **'Recipient'**
+  String get reviewRecipient;
+
+  /// Review row label
+  ///
+  /// In en, this message translates to:
+  /// **'Parcel'**
+  String get reviewParcel;
+
+  /// Review row label
+  ///
+  /// In en, this message translates to:
+  /// **'Notes'**
+  String get reviewNotes;
+
+  /// Note on the review screen while sending is not built
+  ///
+  /// In en, this message translates to:
+  /// **'The fee from the company and sending your request arrive in the next update.'**
+  String get reviewNextUpdate;
+
+  /// Button on the review screen
+  ///
+  /// In en, this message translates to:
+  /// **'Back to edit'**
+  String get editRequest;
 }
 
 class _AppLocalizationsDelegate

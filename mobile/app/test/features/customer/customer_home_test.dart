@@ -46,7 +46,9 @@ Future<void> launch(
 
 void main() {
   group('home screen', () {
-    testWidgets('greets the customer and offers New delivery', (tester) async {
+    testWidgets('greets the customer; New delivery opens the form', (
+      tester,
+    ) async {
       await launch(tester, FakeDeliveriesRepository());
       await tester.pumpAndSettle();
 
@@ -55,8 +57,8 @@ void main() {
       expect(find.text(en.activeDeliveries), findsOneWidget);
 
       await tester.tap(find.byKey(const Key('new-delivery')));
-      await tester.pump();
-      expect(find.text(en.newDeliverySoon), findsOneWidget);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('new-delivery-screen')), findsOneWidget);
     });
 
     testWidgets('loading state while the deliveries are on their way', (
