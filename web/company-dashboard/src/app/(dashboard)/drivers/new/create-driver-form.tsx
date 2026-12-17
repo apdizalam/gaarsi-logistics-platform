@@ -5,7 +5,7 @@ import { CircleCheck, Copy, UserPlus } from 'lucide-react';
 import Link from 'next/link';
 import { useActionState, useEffect, useRef, useState } from 'react';
 import { createDriver, type CreateState } from '../actions';
-import { linkButton } from '../link-button';
+import { linkButton } from '../../link-button';
 
 const dateFormat = new Intl.DateTimeFormat('en-GB', { dateStyle: 'long' });
 

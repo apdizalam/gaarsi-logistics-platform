@@ -69,10 +69,11 @@ export const api = {
     method: 'GET' | 'POST' | 'PATCH',
     path: string,
     body?: unknown,
+    headers?: Record<string, string>,
   ) =>
     call<T>(path, {
       method,
-      headers: { authorization: `Bearer ${accessToken}` },
+      headers: { ...headers, authorization: `Bearer ${accessToken}` },
       body: body === undefined ? undefined : JSON.stringify(body),
     }),
 };

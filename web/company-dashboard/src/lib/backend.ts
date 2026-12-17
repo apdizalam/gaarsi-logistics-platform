@@ -8,10 +8,11 @@ export async function backend<T>(
   method: 'GET' | 'POST' | 'PATCH',
   path: string,
   body?: unknown,
+  headers?: Record<string, string>,
 ): Promise<ApiResult<T>> {
   const token = (await cookies()).get(cookieNames(companyPolicy).access)?.value;
   if (!token) redirect('/login?reason=expired');
-  const result = await api.authed<T>(token, method, `/api/v1${path}`, body);
+  const result = await api.authed<T>(token, method, `/api/v1${path}`, body, headers);
   // The session ended between the proxy's check and this call (e.g. signed out elsewhere).
   if (!result.ok && result.error.status === 401) redirect('/login?reason=expired');
   return result;
