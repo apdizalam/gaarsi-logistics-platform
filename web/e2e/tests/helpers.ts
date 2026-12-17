@@ -26,6 +26,7 @@ export async function mockStats(request: APIRequestContext) {
     reuseDetected: number;
     logouts: number;
     deliveriesCreated?: number;
+    settingsSaves?: number;
   };
 }
 
