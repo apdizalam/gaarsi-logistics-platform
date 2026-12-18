@@ -158,3 +158,24 @@ export async function cancelDelivery(id: string, reason: string): Promise<{ mess
     };
   redirect(`/deliveries/${id}?cancelled=1`);
 }
+
+const code = (c: string) => (/^[A-Z_]{3,40}$/.test(c) ? c : 'ERROR');
+
+/** FR-CMP-05: assign or reassign to an eligible driver. The outcome is shown on the page. */
+export async function assignDriver(id: string, driverId: string): Promise<void> {
+  const result = await backend('POST', `/company/deliveries/${encodeURIComponent(id)}/assign`, {
+    driverId,
+  });
+  if (!result.ok) redirect(`/deliveries/${id}?error=${code(result.error.code)}#assign`);
+  redirect(`/deliveries/${id}?assigned=1`);
+}
+
+/** Takes the driver off an assignment not accepted yet; it goes back to the queue. */
+export async function unassignDriver(id: string): Promise<void> {
+  const result = await backend('POST', `/company/deliveries/${encodeURIComponent(id)}/unassign`);
+  if (!result.ok)
+    redirect(
+      `/deliveries/${id}?error=${result.error.code === 'INVALID_TRANSITION' ? 'ALREADY_ACCEPTED' : code(result.error.code)}#assign`,
+    );
+  redirect(`/deliveries/${id}?unassigned=1`);
+}

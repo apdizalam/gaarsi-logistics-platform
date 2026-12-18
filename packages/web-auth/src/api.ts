@@ -66,7 +66,7 @@ export const api = {
   /** Any other backend call, as the signed-in user. Server-side only, like the rest. */
   authed: <T>(
     accessToken: string,
-    method: 'GET' | 'POST' | 'PATCH',
+    method: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE',
     path: string,
     body?: unknown,
     headers?: Record<string, string>,
@@ -76,4 +76,46 @@ export const api = {
       headers: { ...headers, authorization: `Bearer ${accessToken}` },
       body: body === undefined ? undefined : JSON.stringify(body),
     }),
+  /** A file from the backend (e.g. a CSV report), as text with its download name. */
+  download: async (
+    accessToken: string,
+    path: string,
+  ): Promise<ApiResult<{ text: string; filename: string; contentType: string }>> => {
+    let res: Response;
+    try {
+      res = await fetch(`${apiBaseUrl()}${path}`, {
+        cache: 'no-store',
+        headers: { authorization: `Bearer ${accessToken}` },
+        signal: AbortSignal.timeout(30000),
+      });
+    } catch {
+      return {
+        ok: false,
+        error: { status: 503, code: 'UNAVAILABLE', message: 'GAARSI is not reachable. Try again.' },
+      };
+    }
+    if (!res.ok) {
+      const body = (await res.json().catch(() => null)) as {
+        error?: { code?: string; message?: string };
+      } | null;
+      return {
+        ok: false,
+        error: {
+          status: res.status,
+          code: body?.error?.code ?? 'ERROR',
+          message: body?.error?.message ?? 'Something went wrong. Try again.',
+        },
+      };
+    }
+    const disposition = res.headers.get('content-disposition') ?? '';
+    const filename = /filename="([^"]+)"/.exec(disposition)?.[1] ?? 'download';
+    return {
+      ok: true,
+      data: {
+        text: await res.text(),
+        filename,
+        contentType: res.headers.get('content-type') ?? 'application/octet-stream',
+      },
+    };
+  },
 };

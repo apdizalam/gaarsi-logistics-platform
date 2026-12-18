@@ -20,3 +20,16 @@ export function formatDistance(metres: number | null): string {
   if (metres == null) return '—';
   return metres < 1000 ? `${Math.round(metres)} m` : `${(metres / 1000).toFixed(1)} km`;
 }
+
+/** "Just now", "12 min", "1 h 5 min", "2 days". */
+export function formatWaiting(minutes: number): string {
+  if (minutes < 1) return 'Just now';
+  if (minutes < 60) return `${minutes} min`;
+  if (minutes < 24 * 60) {
+    const h = Math.floor(minutes / 60);
+    const m = minutes % 60;
+    return m ? `${h} h ${m} min` : `${h} h`;
+  }
+  const days = Math.floor(minutes / (24 * 60));
+  return `${days} ${days === 1 ? 'day' : 'days'}`;
+}

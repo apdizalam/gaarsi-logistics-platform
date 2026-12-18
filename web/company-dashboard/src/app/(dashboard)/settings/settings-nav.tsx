@@ -4,13 +4,15 @@ import Link from 'next/link';
 const SECTIONS = [
   { href: '/settings', label: 'Company' },
   { href: '/settings/staff', label: 'Staff accounts' },
+  { href: '/settings/integrations', label: 'Integrations' },
+  { href: '/settings/audit-log', label: 'Audit log' },
 ] as const;
 
 /** The settings sections. Each page says which one it is, so no pathname read is needed. */
 export function SettingsNav({ current }: { current: (typeof SECTIONS)[number]['href'] }) {
   return (
     <nav aria-label="Settings sections" className="border-b border-border">
-      <ul className="-mb-px flex gap-6">
+      <ul className="-mb-px flex flex-wrap gap-x-6">
         {SECTIONS.map(({ href, label }) => (
           <li key={href}>
             <Link

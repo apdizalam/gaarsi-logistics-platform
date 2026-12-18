@@ -55,9 +55,6 @@ async function Content() {
     <>
       {isAdmin && <SettingsNav current="/settings" />}
       {isAdmin ? <SettingsForms data={result.data} /> : <ReadOnly data={result.data} />}
-      <p className="text-sm text-muted-foreground">
-        Integrations (API keys and webhooks) and the audit log are added with their own features.
-      </p>
     </>
   );
 }
