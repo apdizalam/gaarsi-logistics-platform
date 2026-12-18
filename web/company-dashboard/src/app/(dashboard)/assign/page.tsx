@@ -71,13 +71,9 @@ function columns(): Column<DeliverySummary>[] {
       key: 'action',
       header: 'Action',
       cell: (d) => (
-        <Link
-          href={`/deliveries/${d.id}#assign`}
-          className={linkButton('primary')}
-          aria-label={`Choose a driver for ${d.trackingCode}`}
-        >
+        <Link href={`/deliveries/${d.id}#assign`} className={linkButton('primary')}>
           <UserRoundCheck aria-hidden size={18} strokeWidth={2} />
-          Choose driver
+          Choose driver<span className="sr-only"> for {d.trackingCode}</span>
         </Link>
       ),
     },
