@@ -35,7 +35,14 @@ export function DataTable<Row>({
   className,
 }: DataTableProps<Row>) {
   return (
-    <div className={cn('overflow-x-auto rounded-lg border border-border bg-surface', className)}>
+    // `relative`: screen-reader-only text inside the table is positioned against this box, so it
+    // scrolls with the table instead of widening the whole page on small screens.
+    <div
+      className={cn(
+        'relative overflow-x-auto rounded-lg border border-border bg-surface',
+        className,
+      )}
+    >
       <table className="w-full border-collapse text-left text-sm text-foreground">
         <caption
           className={cn(
