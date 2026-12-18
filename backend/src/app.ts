@@ -14,6 +14,15 @@ import type { AuthService } from './modules/auth/auth.service.js';
 import type { CompanyService } from './modules/company/company.service.js';
 import type { DriversService } from './modules/company/drivers.service.js';
 import { createCompanyRouter } from './modules/company/company.routes.js';
+import {
+  createAvailableCompaniesRouter,
+  createCompanyDeliveriesRouter,
+  createDeliveriesRouter,
+  createDriverRouter,
+  createPlacesRouter,
+} from './modules/deliveries/deliveries.routes.js';
+import type { DeliveriesService } from './modules/deliveries/deliveries.service.js';
+import type { ProfileService } from './modules/deliveries/profile.service.js';
 import { createHealthRouter } from './modules/health/health.routes.js';
 import { createMeRouter } from './modules/me/me.routes.js';
 import { createOnboardingRouter } from './modules/onboarding/onboarding.routes.js';
@@ -28,6 +37,9 @@ export interface AppDeps {
   /** Company Dashboard services (need auth too). */
   company?: CompanyService;
   drivers?: DriversService;
+  /** Deliveries, the driver app and saved places (Phase 06). */
+  deliveries?: DeliveriesService;
+  profile?: ProfileService;
   /** Public company applications. */
   onboarding?: OnboardingService;
   /** Database pool for the Super Admin API (read-only platform queries). */
@@ -76,13 +88,26 @@ export function createApp(deps: AppDeps = {}): Express {
 
   app.use(createHealthRouter(deps.checkDatabase));
   app.use('/api', limits.api);
+  if (deps.auth && deps.deliveries) {
+    // Before the public /companies router, which would otherwise answer /available itself.
+    app.use('/api/v1/companies', createAvailableCompaniesRouter(deps.auth, deps.deliveries));
+  }
   if (deps.onboarding) {
     app.use('/api/v1/companies', createOnboardingRouter(deps.onboarding, limits));
   }
   if (deps.auth) {
     app.use('/api/v1/auth', createAuthRouter(deps.auth, limits));
+    if (deps.profile) app.use('/api/v1/me/places', createPlacesRouter(deps.auth, deps.profile));
     app.use('/api/v1/me', createMeRouter(deps.auth));
     if (deps.adminPool) app.use('/api/v1/admin', createAdminRouter(deps.auth, deps.adminPool));
+    if (deps.deliveries && deps.profile) {
+      app.use('/api/v1/deliveries', createDeliveriesRouter(deps.auth, deps.deliveries));
+      app.use(
+        '/api/v1/company/deliveries',
+        createCompanyDeliveriesRouter(deps.auth, deps.deliveries),
+      );
+      app.use('/api/v1/driver', createDriverRouter(deps.auth, deps.deliveries, deps.profile));
+    }
     if (deps.company && deps.drivers) {
       app.use('/api/v1/company', createCompanyRouter(deps.auth, deps.company, deps.drivers));
     }

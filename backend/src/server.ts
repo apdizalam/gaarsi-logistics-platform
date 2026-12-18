@@ -6,6 +6,8 @@ import { createDatabaseHealthCheck } from './db/health.js';
 import { createAuthService } from './modules/auth/auth.service.js';
 import { createCompanyService } from './modules/company/company.service.js';
 import { createDriversService } from './modules/company/drivers.service.js';
+import { createDeliveriesService } from './modules/deliveries/deliveries.service.js';
+import { createProfileService } from './modules/deliveries/profile.service.js';
 import { createOnboardingService } from './modules/onboarding/onboarding.service.js';
 import { createTokenService } from './modules/auth/tokens.js';
 import { createPool } from './db/pool.js';
@@ -52,6 +54,8 @@ const tokens = createTokenService({
   refreshSecret: devSecret('JWT_REFRESH_SECRET', config.JWT_REFRESH_SECRET),
 });
 
+const deliveries = pool ? createDeliveriesService(pool) : undefined;
+
 const app = createApp({
   corsOrigins: config.CORS_ORIGINS,
   trustProxy: config.TRUST_PROXY,
@@ -59,6 +63,8 @@ const app = createApp({
   auth: pool ? createAuthService(pool, tokens) : undefined,
   company: pool ? createCompanyService(pool) : undefined,
   drivers: pool ? createDriversService(pool) : undefined,
+  deliveries,
+  profile: pool ? createProfileService(pool) : undefined,
   onboarding: pool ? createOnboardingService(pool) : undefined,
   adminPool: pool,
 });
@@ -70,9 +76,23 @@ const server = app.listen(port, () => {
   );
 });
 
+// BR-05: assignments not accepted in time go back to the queue. Checked every 30 seconds.
+const expiry = deliveries
+  ? setInterval(() => {
+      deliveries
+        .expireAssignments()
+        .then((n) => {
+          if (n) logger.info({ expired: n }, 'Assignments returned to the queue');
+        })
+        .catch((err: Error) => logger.error({ err: err.message }, 'Assignment expiry failed'));
+    }, 30_000)
+  : undefined;
+expiry?.unref();
+
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   process.on(signal, () => {
     logger.info({ signal }, 'Shutting down');
+    if (expiry) clearInterval(expiry);
     server.close(() => {
       void (pool ? pool.end() : Promise.resolve()).finally(() => process.exit(0));
     });

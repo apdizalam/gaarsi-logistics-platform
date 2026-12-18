@@ -68,7 +68,9 @@
 | PATCH  | /driver/me                      | Profile and vehicle                      |
 | PATCH  | /driver/availability            | Online/offline                           |
 | GET    | /driver/deliveries              | Assigned and active                      |
+| GET    | /driver/me                      | Own record, availability, today's count  |
 | GET    | /driver/pool                    | Eligible unassigned (if enabled)         |
+| POST   | /driver/pool/{id}/claim         | Take a pool delivery (assigned+accepted) |
 | POST   | /driver/deliveries/{id}/accept  | Accept                                   |
 | POST   | /driver/deliveries/{id}/decline | Decline                                  |
 | POST   | /driver/deliveries/{id}/status  | Picked up, in transit, delivered, failed |
@@ -80,7 +82,9 @@
 | POST            | /companies/register                       | Public application                      |
 | GET             | /company/dashboard                        | Summary counts                          |
 | GET/POST        | /company/deliveries                       | List, create on behalf                  |
+| GET             | /company/deliveries/{id}                  | Detail                                  |
 | POST            | /company/deliveries/{id}/assign           | Assign or reassign                      |
+| POST            | /company/deliveries/{id}/unassign         | Back to the queue (ASSIGNED → PENDING)  |
 | GET             | /company/deliveries/{id}/eligible-drivers | PostGIS ranked list                     |
 | GET/POST/PATCH  | /company/drivers                          | Manage drivers                          |
 | GET             | /company/live                             | Active deliveries and driver positions  |

@@ -19,6 +19,8 @@ import { createAuthService } from '../src/modules/auth/auth.service.js';
 import { createTokenService } from '../src/modules/auth/tokens.js';
 import { createCompanyService } from '../src/modules/company/company.service.js';
 import { createDriversService } from '../src/modules/company/drivers.service.js';
+import { createDeliveriesService } from '../src/modules/deliveries/deliveries.service.js';
+import { createProfileService } from '../src/modules/deliveries/profile.service.js';
 import { createOnboardingService } from '../src/modules/onboarding/onboarding.service.js';
 import { GENEROUS_LIMITS, newRunId, phoneFactory, testAppDatabaseUrl } from './helpers.js';
 
@@ -26,11 +28,12 @@ const envFile = fileURLToPath(new URL('../../.env', import.meta.url));
 if (!process.env.TEST_DATABASE_URL && existsSync(envFile)) process.loadEnvFile(envFile);
 const url = process.env.TEST_DATABASE_URL;
 
-type Access = 'public' | 'authenticated' | 'platform' | 'tenant';
+type Access = 'public' | 'authenticated' | 'customer' | 'platform' | 'tenant';
 
 /**
  * Every route the API serves, and who it is for. 'tenant' routes act on one company's data and
- * need an isolation case below; 'platform' routes are for Super Admins only.
+ * need an isolation case below; 'customer' routes act on the caller's own records and refuse
+ * company roles; 'platform' routes are for Super Admins only.
  */
 const ROUTE_TABLE: Record<string, Access> = {
   'GET /health': 'public',
@@ -63,6 +66,32 @@ const ROUTE_TABLE: Record<string, Access> = {
   'GET /api/v1/company/drivers': 'tenant',
   'POST /api/v1/company/drivers': 'tenant',
   'PATCH /api/v1/company/drivers/:id': 'tenant',
+  // Phase 06: deliveries, the driver app and saved places.
+  'GET /api/v1/companies/available': 'customer',
+  'GET /api/v1/me/places': 'customer',
+  'POST /api/v1/me/places': 'customer',
+  'DELETE /api/v1/me/places/:id': 'customer',
+  'POST /api/v1/deliveries': 'customer',
+  'GET /api/v1/deliveries/mine': 'customer',
+  'POST /api/v1/deliveries/quote': 'tenant',
+  'GET /api/v1/deliveries/:id': 'tenant',
+  'GET /api/v1/deliveries/:id/events': 'tenant',
+  'POST /api/v1/deliveries/:id/cancel': 'tenant',
+  'GET /api/v1/company/deliveries': 'tenant',
+  'POST /api/v1/company/deliveries': 'tenant',
+  'GET /api/v1/company/deliveries/:id': 'tenant',
+  'GET /api/v1/company/deliveries/:id/eligible-drivers': 'tenant',
+  'POST /api/v1/company/deliveries/:id/assign': 'tenant',
+  'POST /api/v1/company/deliveries/:id/unassign': 'tenant',
+  'GET /api/v1/driver/me': 'tenant',
+  'PATCH /api/v1/driver/me': 'tenant',
+  'PATCH /api/v1/driver/availability': 'tenant',
+  'GET /api/v1/driver/deliveries': 'tenant',
+  'GET /api/v1/driver/pool': 'tenant',
+  'POST /api/v1/driver/pool/:id/claim': 'tenant',
+  'POST /api/v1/driver/deliveries/:id/accept': 'tenant',
+  'POST /api/v1/driver/deliveries/:id/decline': 'tenant',
+  'POST /api/v1/driver/deliveries/:id/status': 'tenant',
 };
 
 interface Layer {
@@ -108,6 +137,8 @@ interface Company {
   staff: string;
   driverUser: string;
   driverId: string;
+  /** A delivery of this company, assigned to its driver. */
+  deliveryId: string;
   /** Everything that identifies this company or its people, for leak checks. */
   markers: string[];
 }
@@ -155,6 +186,30 @@ describe.skipIf(!url)('tenant isolation suite (REST, integration)', () => {
       [id, driverUser.id, `PL-${label}-${runId}`],
     );
     const driverId = driver.rows[0].id as string;
+    const delivery = await pool.query(
+      `INSERT INTO deliveries (company_id, contact_name, contact_phone, tracking_code,
+         pickup_point, pickup_text, dropoff_point, dropoff_text, recipient_name, recipient_phone,
+         parcel_description, size_category, distance_m, fee_amount, currency, created_by,
+         status, driver_id, assigned_at)
+       VALUES ($1, 'Isolation Contact', '+252634000999', $2,
+         ST_MakePoint(43.06, 9.94)::geography, 'Pickup ' || $3,
+         ST_MakePoint(43.08, 9.95)::geography, 'Dropoff ' || $3,
+         'Recipient ' || $3, '+252634000998', 'Parcel ' || $3, 'SMALL', 2500, 4.0, 'USD', $4,
+         'ASSIGNED', $5, now())
+       RETURNING id`,
+      [
+        id,
+        `ISO${label}${runId}`
+          .toUpperCase()
+          .replace(/[^A-Z0-9]/g, '')
+          .slice(0, 16)
+          .padEnd(10, 'X'),
+        `${label}-${runId}`,
+        admin.id,
+        driverId,
+      ],
+    );
+    const deliveryId = delivery.rows[0].id as string;
     return {
       id,
       name,
@@ -163,7 +218,11 @@ describe.skipIf(!url)('tenant isolation suite (REST, integration)', () => {
       staff: staff.id,
       driverUser: driverUser.id,
       driverId,
+      deliveryId,
       markers: [
+        deliveryId,
+        `Pickup ${label}-${runId}`,
+        `Parcel ${label}-${runId}`,
         id,
         name,
         slug,
@@ -215,9 +274,11 @@ describe.skipIf(!url)('tenant isolation suite (REST, integration)', () => {
     const req =
       method === 'GET'
         ? request(app).get(path)
-        : (method === 'PATCH' ? request(app).patch(path) : request(app).post(path)).send(
-            body ?? {},
-          );
+        : method === 'DELETE'
+          ? request(app).delete(path)
+          : (method === 'PATCH' ? request(app).patch(path) : request(app).post(path)).send(
+              body ?? {},
+            );
     const res = await req.query(query).set(headers).set('Authorization', auth);
     expectNoLeak(res, `${method} ${path}`);
     return res;
@@ -406,7 +467,214 @@ describe.skipIf(!url)('tenant isolation suite (REST, integration)', () => {
       expect(own.status).toBe(role === 'admin' ? 200 : 403);
       if (role === 'admin') expect(own.body.driver.id).toBe(a.driverId);
     },
+
+    // ---- Deliveries (Phase 06) ----
+
+    'POST /api/v1/deliveries/quote': async (role) => {
+      // Staff quote with their own company's prices; a companyId for B is ignored.
+      const res = await call('POST', '/api/v1/deliveries/quote', userOf(a, role), {
+        companyId: b.id,
+        pickup: { lat: 9.94, lng: 43.06 },
+        dropoff: { lat: 9.95, lng: 43.08 },
+      });
+      if (role === 'driver') return void expect(res.status).toBe(403);
+      expect(res.status).toBe(200);
+      expect(res.body).toMatchObject({ currency: 'USD' });
+      expect(Number(res.body.feeAmount)).toBeGreaterThanOrEqual(2.5); // A's base fee
+    },
+
+    'GET /api/v1/deliveries/:id': async (role) => {
+      const aimed = await call('GET', `/api/v1/deliveries/${b.deliveryId}`, userOf(a, role));
+      expect(aimed.status).toBe(404);
+      const own = await call('GET', `/api/v1/deliveries/${a.deliveryId}`, userOf(a, role));
+      expect(own.status).toBe(200); // the driver: it is assigned to them
+      expect(own.body.delivery.id).toBe(a.deliveryId);
+    },
+
+    'GET /api/v1/deliveries/:id/events': async (role) => {
+      const aimed = await call('GET', `/api/v1/deliveries/${b.deliveryId}/events`, userOf(a, role));
+      expect(aimed.status).toBe(404);
+      const own = await call('GET', `/api/v1/deliveries/${a.deliveryId}/events`, userOf(a, role));
+      expect(own.status).toBe(200);
+    },
+
+    'POST /api/v1/deliveries/:id/cancel': async (role) => {
+      const aimed = await call(
+        'POST',
+        `/api/v1/deliveries/${b.deliveryId}/cancel`,
+        userOf(a, role),
+      );
+      expect(aimed.status).toBe(role === 'driver' ? 403 : 404);
+      expect(await statusOfDelivery(b.deliveryId)).toBe('ASSIGNED');
+    },
+
+    'GET /api/v1/company/deliveries': async (role) => {
+      const res = await call('GET', '/api/v1/company/deliveries', userOf(a, role));
+      if (role === 'driver') return void expect(res.status).toBe(403);
+      expect(res.status).toBe(200);
+      const ids = (res.body.data as Array<{ id: string }>).map((d) => d.id);
+      expect(ids).toContain(a.deliveryId);
+      const companies = await pool.query(
+        `SELECT DISTINCT company_id FROM deliveries WHERE id = ANY($1::uuid[])`,
+        [ids],
+      );
+      expect(companies.rows).toEqual([{ company_id: a.id }]);
+    },
+
+    'POST /api/v1/company/deliveries': async (role) => {
+      const countB = async () =>
+        (
+          await pool.query(`SELECT count(*)::int AS n FROM deliveries WHERE company_id = $1`, [
+            b.id,
+          ])
+        ).rows[0].n;
+      const before = await countB();
+      const body = {
+        customer: { fullName: 'Walk-in Customer', phone: '+252634000777' },
+        pickup: { lat: 9.94, lng: 43.06, text: 'Borama market' },
+        dropoff: { lat: 9.95, lng: 43.08, text: 'Amoud road' },
+        recipientName: 'Hodan Ali',
+        recipientPhone: '+252634000778',
+        parcelDescription: 'Documents',
+        sizeCategory: 'SMALL',
+      };
+      // Naming a company in the body is refused outright (BR-03).
+      const aimed = await call('POST', '/api/v1/company/deliveries', userOf(a, role), {
+        ...body,
+        companyId: b.id,
+      });
+      expect(aimed.status).toBe(role === 'driver' ? 403 : 400);
+      const res = await call('POST', '/api/v1/company/deliveries', userOf(a, role), body);
+      expect(res.status).toBe(role === 'driver' ? 403 : 201);
+      if (role !== 'driver') expect(res.body.delivery.company.id).toBe(a.id);
+      expect(await countB()).toBe(before);
+    },
+
+    'GET /api/v1/company/deliveries/:id': async (role) => {
+      const aimed = await call(
+        'GET',
+        `/api/v1/company/deliveries/${b.deliveryId}`,
+        userOf(a, role),
+      );
+      expect(aimed.status).toBe(role === 'driver' ? 403 : 404);
+    },
+
+    'GET /api/v1/company/deliveries/:id/eligible-drivers': async (role) => {
+      const path = (id: string) => `/api/v1/company/deliveries/${id}/eligible-drivers`;
+      const aimed = await call('GET', path(b.deliveryId), userOf(a, role));
+      expect(aimed.status).toBe(role === 'driver' ? 403 : 404);
+      const own = await call('GET', path(a.deliveryId), userOf(a, role));
+      expect(own.status).toBe(role === 'driver' ? 403 : 200);
+    },
+
+    'POST /api/v1/company/deliveries/:id/assign': async (role) => {
+      const path = (id: string) => `/api/v1/company/deliveries/${id}/assign`;
+      // B's delivery to A's driver, and A's delivery to B's driver: both invisible.
+      const aimed = await call('POST', path(b.deliveryId), userOf(a, role), {
+        driverId: a.driverId,
+      });
+      expect(aimed.status).toBe(role === 'driver' ? 403 : 404);
+      const theirs = await call('POST', path(a.deliveryId), userOf(a, role), {
+        driverId: b.driverId,
+      });
+      expect(theirs.status).toBe(role === 'driver' ? 403 : 404);
+      expect(await statusOfDelivery(b.deliveryId)).toBe('ASSIGNED');
+      const own = await pool.query(`SELECT driver_id FROM deliveries WHERE id = $1`, [
+        a.deliveryId,
+      ]);
+      expect(own.rows[0].driver_id).toBe(a.driverId);
+    },
+
+    'POST /api/v1/company/deliveries/:id/unassign': async (role) => {
+      const aimed = await call(
+        'POST',
+        `/api/v1/company/deliveries/${b.deliveryId}/unassign`,
+        userOf(a, role),
+      );
+      expect(aimed.status).toBe(role === 'driver' ? 403 : 404);
+      expect(await statusOfDelivery(b.deliveryId)).toBe('ASSIGNED');
+    },
+
+    'GET /api/v1/driver/me': async (role) => {
+      const res = await call('GET', '/api/v1/driver/me', userOf(a, role));
+      if (role !== 'driver') return void expect(res.status).toBe(403);
+      expect(res.status).toBe(200);
+      expect(res.body.driver.id).toBe(a.driverId);
+    },
+
+    'PATCH /api/v1/driver/me': async (role) => {
+      const res = await call('PATCH', '/api/v1/driver/me', userOf(a, role), {
+        vehicleType: 'Motorbike',
+        plateNumber: `PL-A-${runId}`,
+      });
+      expect(res.status).toBe(role === 'driver' ? 200 : 403);
+      const bDriver = await pool.query(`SELECT vehicle_type FROM drivers WHERE id = $1`, [
+        b.driverId,
+      ]);
+      expect(bDriver.rows[0].vehicle_type).toBe('Motorbike');
+    },
+
+    'PATCH /api/v1/driver/availability': async (role) => {
+      const res = await call('PATCH', '/api/v1/driver/availability', userOf(a, role), {
+        availability: 'OFFLINE',
+      });
+      expect(res.status).toBe(role === 'driver' ? 200 : 403);
+      if (role === 'driver') expect(res.body.availability).toBe('OFFLINE');
+    },
+
+    'GET /api/v1/driver/deliveries': async (role) => {
+      const res = await call('GET', '/api/v1/driver/deliveries', userOf(a, role));
+      if (role !== 'driver') return void expect(res.status).toBe(403);
+      expect(res.status).toBe(200);
+      expect((res.body.data as Array<{ id: string }>).map((d) => d.id)).toEqual([a.deliveryId]);
+    },
+
+    'GET /api/v1/driver/pool': async (role) => {
+      const res = await call('GET', '/api/v1/driver/pool', userOf(a, role));
+      expect(res.status).toBe(role === 'driver' ? 200 : 403);
+    },
+
+    'POST /api/v1/driver/pool/:id/claim': async (role) => {
+      const res = await call('POST', `/api/v1/driver/pool/${b.deliveryId}/claim`, userOf(a, role));
+      expect([403, 404]).toContain(res.status);
+      expect(await statusOfDelivery(b.deliveryId)).toBe('ASSIGNED');
+    },
+
+    'POST /api/v1/driver/deliveries/:id/accept': async (role) => {
+      const res = await call(
+        'POST',
+        `/api/v1/driver/deliveries/${b.deliveryId}/accept`,
+        userOf(a, role),
+      );
+      expect(res.status).toBe(role === 'driver' ? 404 : 403);
+      expect(await statusOfDelivery(b.deliveryId)).toBe('ASSIGNED');
+    },
+
+    'POST /api/v1/driver/deliveries/:id/decline': async (role) => {
+      const res = await call(
+        'POST',
+        `/api/v1/driver/deliveries/${b.deliveryId}/decline`,
+        userOf(a, role),
+      );
+      expect(res.status).toBe(role === 'driver' ? 404 : 403);
+      expect(await statusOfDelivery(b.deliveryId)).toBe('ASSIGNED');
+    },
+
+    'POST /api/v1/driver/deliveries/:id/status': async (role) => {
+      const res = await call(
+        'POST',
+        `/api/v1/driver/deliveries/${b.deliveryId}/status`,
+        userOf(a, role),
+        { status: 'FAILED', reason: 'Hijack attempt' },
+      );
+      expect(res.status).toBe(role === 'driver' ? 404 : 403);
+      expect(await statusOfDelivery(b.deliveryId)).toBe('ASSIGNED');
+    },
   };
+
+  const statusOfDelivery = async (id: string) =>
+    (await pool.query(`SELECT status FROM deliveries WHERE id = $1`, [id])).rows[0]
+      .status as string;
 
   beforeAll(async () => {
     await migrate(url!, 'up');
@@ -417,6 +685,8 @@ describe.skipIf(!url)('tenant isolation suite (REST, integration)', () => {
       company: createCompanyService(appPool),
       drivers: createDriversService(appPool),
       onboarding: createOnboardingService(appPool),
+      deliveries: createDeliveriesService(appPool),
+      profile: createProfileService(appPool),
       adminPool: appPool,
       rateLimits: GENEROUS_LIMITS,
     });
@@ -468,6 +738,17 @@ describe.skipIf(!url)('tenant isolation suite (REST, integration)', () => {
         .set('Authorization', await bearer(b.admin));
       expect(res.status).toBe(200);
       expect(res.body.company).toMatchObject({ id: b.id, name: b.name, slug: b.slug });
+    });
+  });
+
+  describe('customer routes are closed to every company role', () => {
+    const customerRoutes = Object.keys(ROUTE_TABLE).filter((r) => ROUTE_TABLE[r] === 'customer');
+    it.each(customerRoutes)('%s answers 403 to A admin, staff and driver', async (route) => {
+      const [method, path] = route.split(' ') as [string, string];
+      for (const role of ROLES) {
+        const res = await call(method, path.replace(':id', a.deliveryId), userOf(a, role));
+        expect(res.status, role).toBe(403);
+      }
     });
   });
 
