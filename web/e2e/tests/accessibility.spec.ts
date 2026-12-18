@@ -7,8 +7,10 @@ import { logIn, mock, PHONES } from './helpers';
 // no serious or critical WCAG 2.1 A/AA problem (axe, plus the WCAG 2.2 AA rules such as
 // target size) and never scrolls sideways.
 
-test.beforeEach(async ({ request }) => {
+test.beforeEach(async ({ page, request }) => {
   await mock(request, '/__test/reset');
+  // Never load OpenStreetMap tiles from tests (OSM tile usage policy, doc 08).
+  await page.route(/tile\.openstreetmap\.org/, (route) => route.abort());
 });
 
 const VIEWPORTS = {
