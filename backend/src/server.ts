@@ -6,6 +6,11 @@ import { createDatabaseHealthCheck } from './db/health.js';
 import { createAuthService } from './modules/auth/auth.service.js';
 import { createCompanyService } from './modules/company/company.service.js';
 import { createDriversService } from './modules/company/drivers.service.js';
+import { createDeliveriesService } from './modules/deliveries/deliveries.service.js';
+import { createProfileService } from './modules/deliveries/profile.service.js';
+import { createReportsService } from './modules/deliveries/reports.service.js';
+import { createSecretBox } from './modules/integrations/crypto.js';
+import { createIntegrationsService } from './modules/integrations/integrations.service.js';
 import { createOnboardingService } from './modules/onboarding/onboarding.service.js';
 import { createTokenService } from './modules/auth/tokens.js';
 import { createPool } from './db/pool.js';
@@ -52,6 +57,26 @@ const tokens = createTokenService({
   refreshSecret: devSecret('JWT_REFRESH_SECRET', config.JWT_REFRESH_SECRET),
 });
 
+const deliveries = pool ? createDeliveriesService(pool) : undefined;
+if (!config.WEBHOOK_ENCRYPTION_KEY)
+  logger.warn('WEBHOOK_ENCRYPTION_KEY is not set: companies cannot set up webhooks');
+const integrations = pool
+  ? createIntegrationsService(pool, {
+      secretBox: config.WEBHOOK_ENCRYPTION_KEY
+        ? createSecretBox(config.WEBHOOK_ENCRYPTION_KEY)
+        : undefined,
+      production: env === 'production',
+    })
+  : undefined;
+// FR-INT-02: every committed delivery change is queued for the company's webhook.
+if (deliveries && integrations) {
+  deliveries.onChange((change) => {
+    integrations
+      .onDeliveryChange(change)
+      .catch((err: Error) => logger.error({ err: err.message }, 'Could not queue a webhook'));
+  });
+}
+
 const app = createApp({
   corsOrigins: config.CORS_ORIGINS,
   trustProxy: config.TRUST_PROXY,
@@ -59,6 +84,10 @@ const app = createApp({
   auth: pool ? createAuthService(pool, tokens) : undefined,
   company: pool ? createCompanyService(pool) : undefined,
   drivers: pool ? createDriversService(pool) : undefined,
+  deliveries,
+  profile: pool ? createProfileService(pool) : undefined,
+  reports: pool ? createReportsService(pool) : undefined,
+  integrations,
   onboarding: pool ? createOnboardingService(pool) : undefined,
   adminPool: pool,
 });
@@ -70,9 +99,34 @@ const server = app.listen(port, () => {
   );
 });
 
+// BR-05: assignments not accepted in time go back to the queue. Checked every 30 seconds.
+const expiry = deliveries
+  ? setInterval(() => {
+      deliveries
+        .expireAssignments()
+        .then((n) => {
+          if (n) logger.info({ expired: n }, 'Assignments returned to the queue');
+        })
+        .catch((err: Error) => logger.error({ err: err.message }, 'Assignment expiry failed'));
+    }, 30_000)
+  : undefined;
+expiry?.unref();
+
+// Webhook attempts that are due, every 15 seconds.
+const webhooks = integrations
+  ? setInterval(() => {
+      integrations
+        .processDue()
+        .catch((err: Error) => logger.error({ err: err.message }, 'Webhook sending failed'));
+    }, 15_000)
+  : undefined;
+webhooks?.unref();
+
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   process.on(signal, () => {
     logger.info({ signal }, 'Shutting down');
+    if (expiry) clearInterval(expiry);
+    if (webhooks) clearInterval(webhooks);
     server.close(() => {
       void (pool ? pool.end() : Promise.resolve()).finally(() => process.exit(0));
     });

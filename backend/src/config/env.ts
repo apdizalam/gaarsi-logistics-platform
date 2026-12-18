@@ -53,6 +53,7 @@ const schema = z
     // Number of proxies in front of the API (0 = direct). Rate limits need the real client IP.
     TRUST_PROXY: z.preprocess(blankAsUnset, z.coerce.number().int().min(0).max(10).default(0)),
     GEMINI_API_KEY: optionalString,
+    WEBHOOK_ENCRYPTION_KEY: optionalString.pipe(secret.optional()),
   })
   .superRefine((env, ctx) => {
     // Production cannot start without a database or auth secrets.

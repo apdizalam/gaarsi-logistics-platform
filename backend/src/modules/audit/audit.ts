@@ -34,7 +34,10 @@ export const AUDIT_ACTIONS = {
   'config.updated': 'Platform configuration changed by a Super Admin',
   'admin.super_admin_seeded': 'First Super Admin created by the seed script',
   // Deliveries and integrations (Phase 04+)
+  'delivery.created': 'Delivery entered by company staff for a customer',
   'delivery.assigned': 'Driver assigned to a delivery',
+  'delivery.unassigned': 'Driver taken off a delivery by the company',
+  'delivery.cancelled': 'Delivery cancelled by the company',
   'delivery.reassigned': 'Delivery reassigned to another driver',
   'api_key.created': 'Integration API key created',
   'api_key.revoked': 'Integration API key revoked',
