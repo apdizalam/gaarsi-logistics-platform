@@ -26,6 +26,7 @@ const TENANT_TABLES = [
   'delivery_events',
   'api_keys',
   'webhook_deliveries',
+  'location_points',
 ];
 
 interface Tenant {
@@ -104,6 +105,11 @@ describe.skipIf(!ownerUrl)('Row-Level Security on tenant tables (integration)', 
       `INSERT INTO webhook_deliveries (company_id, delivery_id, event_type, payload)
        VALUES ($1, $2, 'delivery.created', '{}')`,
       [companyId, deliveryId],
+    );
+    await owner.query(
+      `INSERT INTO location_points (delivery_id, driver_id, company_id, point, recorded_at)
+       VALUES ($1, $2, $3, ST_MakePoint(43.185, 9.94)::geography, now())`,
+      [deliveryId, driverId, companyId],
     );
     return { companyId, adminId, driverUserId, driverId };
   }

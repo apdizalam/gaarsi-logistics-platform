@@ -16,7 +16,9 @@
     "check:hex": "node scripts/check-raw-hex.mjs web packages/ui",
     "db:migrate": "pnpm --filter backend db:migrate",
     "db:rollback": "pnpm --filter backend db:rollback",
-    "db:seed": "pnpm --filter backend db:seed"
+    "db:seed": "pnpm --filter backend db:seed",
+    "demo:drive": "pnpm --filter backend demo:drive",
+    "db:demo": "pnpm --filter backend db:demo"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
