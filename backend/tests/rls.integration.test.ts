@@ -16,7 +16,15 @@ const ownerUrl = process.env.TEST_DATABASE_URL;
 
 const newPhone = phoneFactory('68');
 const HASH = '$argon2id$v=19$m=19456,t=2,p=1$not-a-real-hash-for-tests';
-const TENANT_TABLES = ['companies', 'company_members', 'company_settings', 'drivers', 'audit_logs'];
+const TENANT_TABLES = [
+  'companies',
+  'company_members',
+  'company_settings',
+  'drivers',
+  'audit_logs',
+  'deliveries',
+  'delivery_events',
+];
 
 interface Tenant {
   companyId: string;
@@ -66,6 +74,24 @@ describe.skipIf(!ownerUrl)('Row-Level Security on tenant tables (integration)', 
       `INSERT INTO audit_logs (actor_user_id, actor_role, company_id, action, target_type, target_id)
        VALUES ($1, 'COMPANY_ADMIN', $2, 'driver.created', 'driver', $3)`,
       [adminId, companyId, driverId],
+    );
+    const deliveryId = (
+      await owner.query(
+        `INSERT INTO deliveries (company_id, contact_name, contact_phone, tracking_code,
+           pickup_point, pickup_text, dropoff_point, dropoff_text, recipient_name,
+           recipient_phone, parcel_description, size_category, distance_m, fee_amount, currency,
+           created_by)
+         VALUES ($1, 'RLS Contact', '+252634000100', $2, ST_MakePoint(43.18, 9.93)::geography,
+           'Pickup', ST_MakePoint(43.19, 9.95)::geography, 'Dropoff', 'RLS Recipient',
+           '+252634000101', 'Parcel', 'SMALL', 2000, 2.5, 'USD', $3)
+         RETURNING id`,
+        [companyId, `RLS${Date.now().toString(36)}${label}`.toUpperCase().slice(0, 16), adminId],
+      )
+    ).rows[0].id as string;
+    await owner.query(
+      `INSERT INTO delivery_events (delivery_id, company_id, actor_user_id, actor_role, to_status)
+       VALUES ($1, $2, $3, 'COMPANY_ADMIN', 'PENDING')`,
+      [deliveryId, companyId, adminId],
     );
     return { companyId, adminId, driverUserId, driverId };
   }

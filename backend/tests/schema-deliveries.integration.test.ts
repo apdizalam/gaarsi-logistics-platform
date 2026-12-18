@@ -272,7 +272,16 @@ describe.skipIf(!ownerUrl)('deliveries schema (integration)', () => {
       expect(
         await sqlState(
           withScope(app, { companyId: a.companyId }, (c) =>
-            insertDelivery(b, { created_by: a.adminId, customer_id: null }, c),
+            insertDelivery(
+              b,
+              {
+                created_by: a.adminId,
+                customer_id: null,
+                contact_name: 'Walk In',
+                contact_phone: '+252634000222',
+              },
+              c,
+            ),
           ),
         ),
       ).toBe('42501');
