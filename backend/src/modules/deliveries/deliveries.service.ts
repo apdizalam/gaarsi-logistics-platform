@@ -102,7 +102,8 @@ export interface DeliveryChange {
   at: string;
 }
 
-type Ctx = { ip?: string };
+/** Request context: the client IP, and the API key when a partner system is calling. */
+type Ctx = { ip?: string; apiKeyId?: string };
 type Db = pg.PoolClient;
 
 const invalidTransition = () =>
@@ -666,14 +667,14 @@ export function createDeliveriesService(pool: pg.Pool) {
             quote,
             idempotencyKey,
           },
-          { userId, role: tenant.role },
+          { userId, role: ctx.apiKeyId ? 'PARTNER_API' : tenant.role },
         );
         await audit(
           db,
           'delivery.created',
           { userId, companyId: tenant.companyId, role: tenant.role },
           id,
-          {},
+          ctx.apiKeyId ? { via: 'api_key', integrationKeyId: ctx.apiKeyId } : {},
           ctx,
         );
         const row = (await loadRow(db, id))!;
@@ -1031,6 +1032,37 @@ export function createDeliveriesService(pool: pg.Pool) {
       }
       return expired;
     },
+
+    /** FR-INT-01: a partner reads one of its company's deliveries by tracking code. */
+    byTrackingCode: (companyId: string, code: string) =>
+      scoped({ companyId }, async (db) => {
+        const { rows } = await db.query<{ id: string }>(
+          `SELECT id FROM deliveries WHERE company_id = $1 AND tracking_code = $2`,
+          [companyId, code.toUpperCase()],
+        );
+        if (!rows[0]) throw notFound();
+        const d = view((await loadRow(db, rows[0].id))!);
+        // What a partner needs to follow it; people's phone numbers stay in GAARSI.
+        return {
+          id: d.id,
+          trackingCode: d.trackingCode,
+          status: d.status,
+          pickupText: d.pickupText,
+          dropoffText: d.dropoffText,
+          recipientName: d.recipientName,
+          driver: d.driver
+            ? { fullName: d.driver.fullName, vehicleType: d.driver.vehicleType }
+            : null,
+          distanceM: d.distanceM,
+          feeAmount: d.feeAmount,
+          currency: d.currency,
+          failureReason: d.failureReason,
+          createdAt: d.createdAt,
+          assignedAt: d.assignedAt,
+          pickedUpAt: d.pickedUpAt,
+          deliveredAt: d.deliveredAt,
+        };
+      }),
 
     /** What a driver may do next with this status (buttons in the app). */
     nextForDriver: (status: DeliveryStatus) => nextStatuses(status, 'DRIVER'),

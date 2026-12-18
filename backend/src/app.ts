@@ -25,6 +25,11 @@ import {
 import type { DeliveriesService } from './modules/deliveries/deliveries.service.js';
 import type { ProfileService } from './modules/deliveries/profile.service.js';
 import type { ReportsService } from './modules/deliveries/reports.service.js';
+import {
+  createIntegrationsRouter,
+  createPartnerRouter,
+} from './modules/integrations/integrations.routes.js';
+import type { IntegrationsService } from './modules/integrations/integrations.service.js';
 import { createHealthRouter } from './modules/health/health.routes.js';
 import { createMeRouter } from './modules/me/me.routes.js';
 import { createOnboardingRouter } from './modules/onboarding/onboarding.routes.js';
@@ -43,6 +48,7 @@ export interface AppDeps {
   deliveries?: DeliveriesService;
   profile?: ProfileService;
   reports?: ReportsService;
+  integrations?: IntegrationsService;
   /** Public company applications. */
   onboarding?: OnboardingService;
   /** Database pool for the Super Admin API (read-only platform queries). */
@@ -113,6 +119,11 @@ export function createApp(deps: AppDeps = {}): Express {
     }
     if (deps.reports)
       app.use('/api/v1/company', createCompanyReportsRouter(deps.auth, deps.reports));
+    if (deps.integrations) {
+      app.use('/api/v1/company', createIntegrationsRouter(deps.auth, deps.integrations));
+      if (deps.deliveries)
+        app.use('/api/v1/partner', createPartnerRouter(deps.integrations, deps.deliveries));
+    }
     if (deps.company && deps.drivers) {
       app.use('/api/v1/company', createCompanyRouter(deps.auth, deps.company, deps.drivers));
     }

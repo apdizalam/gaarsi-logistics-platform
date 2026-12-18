@@ -24,6 +24,8 @@ const TENANT_TABLES = [
   'audit_logs',
   'deliveries',
   'delivery_events',
+  'api_keys',
+  'webhook_deliveries',
 ];
 
 interface Tenant {
@@ -92,6 +94,16 @@ describe.skipIf(!ownerUrl)('Row-Level Security on tenant tables (integration)', 
       `INSERT INTO delivery_events (delivery_id, company_id, actor_user_id, actor_role, to_status)
        VALUES ($1, $2, $3, 'COMPANY_ADMIN', 'PENDING')`,
       [deliveryId, companyId, adminId],
+    );
+    await owner.query(
+      `INSERT INTO api_keys (company_id, name, prefix, key_hash, created_by)
+       VALUES ($1, 'RLS key', 'rlskey22', encode(sha256(convert_to(gen_random_uuid()::text, 'UTF8')), 'hex'), $2)`,
+      [companyId, adminId],
+    );
+    await owner.query(
+      `INSERT INTO webhook_deliveries (company_id, delivery_id, event_type, payload)
+       VALUES ($1, $2, 'delivery.created', '{}')`,
+      [companyId, deliveryId],
     );
     return { companyId, adminId, driverUserId, driverId };
   }

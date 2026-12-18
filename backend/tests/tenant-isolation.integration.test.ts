@@ -22,6 +22,8 @@ import { createDriversService } from '../src/modules/company/drivers.service.js'
 import { createDeliveriesService } from '../src/modules/deliveries/deliveries.service.js';
 import { createProfileService } from '../src/modules/deliveries/profile.service.js';
 import { createReportsService } from '../src/modules/deliveries/reports.service.js';
+import { createSecretBox } from '../src/modules/integrations/crypto.js';
+import { createIntegrationsService } from '../src/modules/integrations/integrations.service.js';
 import { createOnboardingService } from '../src/modules/onboarding/onboarding.service.js';
 import { GENEROUS_LIMITS, newRunId, phoneFactory, testAppDatabaseUrl } from './helpers.js';
 
@@ -29,12 +31,13 @@ const envFile = fileURLToPath(new URL('../../.env', import.meta.url));
 if (!process.env.TEST_DATABASE_URL && existsSync(envFile)) process.loadEnvFile(envFile);
 const url = process.env.TEST_DATABASE_URL;
 
-type Access = 'public' | 'authenticated' | 'customer' | 'platform' | 'tenant';
+type Access = 'public' | 'authenticated' | 'customer' | 'platform' | 'tenant' | 'apiKey';
 
 /**
  * Every route the API serves, and who it is for. 'tenant' routes act on one company's data and
  * need an isolation case below; 'customer' routes act on the caller's own records and refuse
- * company roles; 'platform' routes are for Super Admins only.
+ * company roles; 'platform' routes are for Super Admins only; 'apiKey' routes take a company API
+ * key and never a user's sign-in.
  */
 const ROUTE_TABLE: Record<string, Access> = {
   'GET /health': 'public',
@@ -96,6 +99,15 @@ const ROUTE_TABLE: Record<string, Access> = {
   'GET /api/v1/company/dashboard': 'tenant',
   'GET /api/v1/company/reports/summary': 'tenant',
   'GET /api/v1/company/audit-logs': 'tenant',
+  'GET /api/v1/company/api-keys': 'tenant',
+  'POST /api/v1/company/api-keys': 'tenant',
+  'DELETE /api/v1/company/api-keys/:id': 'tenant',
+  'GET /api/v1/company/webhook': 'tenant',
+  'PUT /api/v1/company/webhook': 'tenant',
+  'DELETE /api/v1/company/webhook': 'tenant',
+  'GET /api/v1/company/webhooks/log': 'tenant',
+  'POST /api/v1/partner/deliveries': 'apiKey',
+  'GET /api/v1/partner/deliveries/:trackingCode': 'apiKey',
 };
 
 interface Layer {
@@ -143,6 +155,9 @@ interface Company {
   driverId: string;
   /** A delivery of this company, assigned to its driver. */
   deliveryId: string;
+  /** An API key of this company. */
+  apiKeyId: string;
+  webhookUrl: string;
   /** Everything that identifies this company or its people, for leak checks. */
   markers: string[];
 }
@@ -214,6 +229,23 @@ describe.skipIf(!url)('tenant isolation suite (REST, integration)', () => {
       ],
     );
     const deliveryId = delivery.rows[0].id as string;
+    const webhookUrl = `http://localhost:9/hook-${label}-${runId}`;
+    await pool.query(`UPDATE company_settings SET webhook_url = $2 WHERE company_id = $1`, [
+      id,
+      webhookUrl,
+    ]);
+    const key = await pool.query(
+      `INSERT INTO api_keys (company_id, name, prefix, key_hash, created_by)
+       VALUES ($1, $2, 'abcd2345', encode(sha256(convert_to($2 || gen_random_uuid()::text, 'UTF8')), 'hex'), $3)
+       RETURNING id`,
+      [id, `Key ${label}-${runId}`, admin.id],
+    );
+    const apiKeyId = key.rows[0].id as string;
+    await pool.query(
+      `INSERT INTO webhook_deliveries (company_id, delivery_id, event_type, payload, status)
+       VALUES ($1, $2, 'delivery.created', '{}', 'FAILED')`,
+      [id, deliveryId],
+    );
     return {
       id,
       name,
@@ -223,7 +255,12 @@ describe.skipIf(!url)('tenant isolation suite (REST, integration)', () => {
       driverUser: driverUser.id,
       driverId,
       deliveryId,
+      apiKeyId,
+      webhookUrl,
       markers: [
+        apiKeyId,
+        webhookUrl,
+        `Key ${label}-${runId}`,
         deliveryId,
         `Pickup ${label}-${runId}`,
         `Parcel ${label}-${runId}`,
@@ -280,9 +317,12 @@ describe.skipIf(!url)('tenant isolation suite (REST, integration)', () => {
         ? request(app).get(path)
         : method === 'DELETE'
           ? request(app).delete(path)
-          : (method === 'PATCH' ? request(app).patch(path) : request(app).post(path)).send(
-              body ?? {},
-            );
+          : (method === 'PATCH'
+              ? request(app).patch(path)
+              : method === 'PUT'
+                ? request(app).put(path)
+                : request(app).post(path)
+            ).send(body ?? {});
     const res = await req.query(query).set(headers).set('Authorization', auth);
     expectNoLeak(res, `${method} ${path}`);
     return res;
@@ -710,6 +750,68 @@ describe.skipIf(!url)('tenant isolation suite (REST, integration)', () => {
     expect(res.status).toBe(role === 'admin' ? 200 : 403);
   };
 
+  // ---- Integrations (Order 66): Company Admins only ----
+  const adminOnly = (res: request.Response, role: Role, ok: number) =>
+    expect(res.status).toBe(role === 'admin' ? ok : 403);
+  const webhookOf = async (companyId: string) =>
+    (
+      await pool.query(`SELECT webhook_url FROM company_settings WHERE company_id = $1`, [
+        companyId,
+      ])
+    ).rows[0].webhook_url as string | null;
+
+  CASES['GET /api/v1/company/api-keys'] = async (role) => {
+    const res = await call('GET', '/api/v1/company/api-keys', userOf(a, role));
+    adminOnly(res, role, 200);
+    if (role === 'admin')
+      expect((res.body.data as Array<{ id: string }>).map((k) => k.id)).toContain(a.apiKeyId);
+  };
+
+  CASES['POST /api/v1/company/api-keys'] = async (role) => {
+    const res = await call('POST', '/api/v1/company/api-keys', userOf(a, role), { name: 'Mine' });
+    adminOnly(res, role, 201);
+    if (role === 'admin') {
+      const row = await pool.query(`SELECT company_id FROM api_keys WHERE id = $1`, [
+        res.body.apiKey.id,
+      ]);
+      expect(row.rows[0].company_id).toBe(a.id);
+    }
+  };
+
+  CASES['DELETE /api/v1/company/api-keys/:id'] = async (role) => {
+    const res = await call('DELETE', `/api/v1/company/api-keys/${b.apiKeyId}`, userOf(a, role));
+    expect(res.status).toBe(role === 'admin' ? 404 : 403);
+    const key = await pool.query(`SELECT revoked_at FROM api_keys WHERE id = $1`, [b.apiKeyId]);
+    expect(key.rows[0].revoked_at).toBeNull();
+  };
+
+  CASES['GET /api/v1/company/webhook'] = async (role) => {
+    const res = await call('GET', '/api/v1/company/webhook', userOf(a, role));
+    adminOnly(res, role, 200);
+  };
+
+  CASES['PUT /api/v1/company/webhook'] = async (role) => {
+    const res = await call('PUT', '/api/v1/company/webhook', userOf(a, role), {
+      url: `http://localhost:9/hook-A-${runId}`,
+    });
+    adminOnly(res, role, 200);
+    expect(await webhookOf(b.id)).toBe(b.webhookUrl);
+  };
+
+  CASES['DELETE /api/v1/company/webhook'] = async (role) => {
+    const res = await call('DELETE', '/api/v1/company/webhook', userOf(a, role));
+    adminOnly(res, role, 204);
+    expect(await webhookOf(b.id)).toBe(b.webhookUrl);
+  };
+
+  CASES['GET /api/v1/company/webhooks/log'] = async (role) => {
+    const res = await call('GET', '/api/v1/company/webhooks/log', userOf(a, role));
+    adminOnly(res, role, 200);
+    if (role === 'admin')
+      for (const entry of res.body.data as Array<{ deliveryId: string }>)
+        expect(entry.deliveryId).not.toBe(b.deliveryId);
+  };
+
   const statusOfDelivery = async (id: string) =>
     (await pool.query(`SELECT status FROM deliveries WHERE id = $1`, [id])).rows[0]
       .status as string;
@@ -726,6 +828,9 @@ describe.skipIf(!url)('tenant isolation suite (REST, integration)', () => {
       deliveries: createDeliveriesService(appPool),
       profile: createProfileService(appPool),
       reports: createReportsService(appPool),
+      integrations: createIntegrationsService(appPool, {
+        secretBox: createSecretBox('isolation-test-encryption-key-long-enough'),
+      }),
       adminPool: appPool,
       rateLimits: GENEROUS_LIMITS,
     });
@@ -777,6 +882,21 @@ describe.skipIf(!url)('tenant isolation suite (REST, integration)', () => {
         .set('Authorization', await bearer(b.admin));
       expect(res.status).toBe(200);
       expect(res.body.company).toMatchObject({ id: b.id, name: b.name, slug: b.slug });
+    });
+  });
+
+  describe('partner routes take an API key, never a sign-in', () => {
+    const keyRoutes = Object.keys(ROUTE_TABLE).filter((r) => ROUTE_TABLE[r] === 'apiKey');
+    it.each(keyRoutes)('%s answers 401 to A admin, staff and driver tokens', async (route) => {
+      const [method, path] = route.split(' ') as [string, string];
+      for (const role of ROLES) {
+        const res = await call(
+          method,
+          path.replace(':trackingCode', 'GAAAAAAAAAAA'),
+          userOf(a, role),
+        );
+        expect(res.status, role).toBe(401);
+      }
     });
   });
 
