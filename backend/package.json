@@ -16,6 +16,7 @@
     "db:migrate": "tsx src/db/migrate.ts up",
     "db:rollback": "tsx src/db/migrate.ts down",
     "db:seed": "tsx src/db/seed.ts",
+    "demo:drive": "tsx src/tools/demo-drive.ts",
     "db:demo": "tsx src/db/demo-seed.ts",
     "mock:partner": "tsx src/tools/mock-partner.ts"
   },

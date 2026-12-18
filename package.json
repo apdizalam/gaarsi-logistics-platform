@@ -17,6 +17,7 @@
     "db:migrate": "pnpm --filter backend db:migrate",
     "db:rollback": "pnpm --filter backend db:rollback",
     "db:seed": "pnpm --filter backend db:seed",
+    "demo:drive": "pnpm --filter backend demo:drive",
     "db:demo": "pnpm --filter backend db:demo"
   },
   "devDependencies": {
