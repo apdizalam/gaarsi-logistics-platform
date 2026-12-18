@@ -43,7 +43,7 @@ function idempotencyKey(req: Request): string | null {
  * Customers act as themselves; company admins and staff (and drivers, where a route allows)
  * act for their one active company. Anyone else is refused.
  */
-function caller(...companyRoles: Parameters<typeof requireCompanyRole>): RequestHandler {
+export function caller(...companyRoles: Parameters<typeof requireCompanyRole>): RequestHandler {
   const company = requireCompanyRole(...companyRoles);
   return (req, res, next) => {
     if (req.auth?.platformRole === 'CUSTOMER' && req.auth.memberships.length === 0) return next();
@@ -51,7 +51,7 @@ function caller(...companyRoles: Parameters<typeof requireCompanyRole>): Request
   };
 }
 
-const callerOf = (req: Request): Caller =>
+export const callerOf = (req: Request): Caller =>
   req.tenant
     ? {
         kind: 'company',

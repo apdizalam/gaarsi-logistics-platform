@@ -12,6 +12,8 @@ import { createReportsService } from './modules/deliveries/reports.service.js';
 import { createSecretBox } from './modules/integrations/crypto.js';
 import { createIntegrationsService } from './modules/integrations/integrations.service.js';
 import { createOnboardingService } from './modules/onboarding/onboarding.service.js';
+import { createTrackingService } from './modules/tracking/tracking.service.js';
+import { createRealtime } from './sockets/realtime.js';
 import { createTokenService } from './modules/auth/tokens.js';
 import { createPool } from './db/pool.js';
 import { logger } from './utils/logger.js';
@@ -58,6 +60,8 @@ const tokens = createTokenService({
 });
 
 const deliveries = pool ? createDeliveriesService(pool) : undefined;
+const tracking = pool ? createTrackingService(pool) : undefined;
+const auth = pool ? createAuthService(pool, tokens) : undefined;
 if (!config.WEBHOOK_ENCRYPTION_KEY)
   logger.warn('WEBHOOK_ENCRYPTION_KEY is not set: companies cannot set up webhooks');
 const integrations = pool
@@ -81,13 +85,14 @@ const app = createApp({
   corsOrigins: config.CORS_ORIGINS,
   trustProxy: config.TRUST_PROXY,
   checkDatabase: pool ? createDatabaseHealthCheck(pool) : undefined,
-  auth: pool ? createAuthService(pool, tokens) : undefined,
+  auth,
   company: pool ? createCompanyService(pool) : undefined,
   drivers: pool ? createDriversService(pool) : undefined,
   deliveries,
   profile: pool ? createProfileService(pool) : undefined,
   reports: pool ? createReportsService(pool) : undefined,
   integrations,
+  tracking,
   onboarding: pool ? createOnboardingService(pool) : undefined,
   adminPool: pool,
 });
@@ -98,6 +103,25 @@ const server = app.listen(port, () => {
     'GAARSI backend listening',
   );
 });
+
+// Real-time updates on the same port (SEC-08: token-authenticated sockets).
+const realtime =
+  auth && deliveries && tracking
+    ? createRealtime(server, { auth, deliveries, tracking, corsOrigins: [...config.CORS_ORIGINS] })
+    : undefined;
+
+// PRV-03: raw location points older than 30 days are removed, hourly.
+const retention = tracking
+  ? setInterval(() => {
+      tracking
+        .purge()
+        .then((n) => {
+          if (n) logger.info({ removed: n }, 'Old location points removed');
+        })
+        .catch((err: Error) => logger.error({ err: err.message }, 'Location retention failed'));
+    }, 3_600_000)
+  : undefined;
+retention?.unref();
 
 // BR-05: assignments not accepted in time go back to the queue. Checked every 30 seconds.
 const expiry = deliveries
@@ -127,6 +151,8 @@ for (const signal of ['SIGINT', 'SIGTERM'] as const) {
     logger.info({ signal }, 'Shutting down');
     if (expiry) clearInterval(expiry);
     if (webhooks) clearInterval(webhooks);
+    if (retention) clearInterval(retention);
+    void realtime?.close();
     server.close(() => {
       void (pool ? pool.end() : Promise.resolve()).finally(() => process.exit(0));
     });
