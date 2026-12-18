@@ -17,12 +17,14 @@ import { createCompanyRouter } from './modules/company/company.routes.js';
 import {
   createAvailableCompaniesRouter,
   createCompanyDeliveriesRouter,
+  createCompanyReportsRouter,
   createDeliveriesRouter,
   createDriverRouter,
   createPlacesRouter,
 } from './modules/deliveries/deliveries.routes.js';
 import type { DeliveriesService } from './modules/deliveries/deliveries.service.js';
 import type { ProfileService } from './modules/deliveries/profile.service.js';
+import type { ReportsService } from './modules/deliveries/reports.service.js';
 import { createHealthRouter } from './modules/health/health.routes.js';
 import { createMeRouter } from './modules/me/me.routes.js';
 import { createOnboardingRouter } from './modules/onboarding/onboarding.routes.js';
@@ -40,6 +42,7 @@ export interface AppDeps {
   /** Deliveries, the driver app and saved places (Phase 06). */
   deliveries?: DeliveriesService;
   profile?: ProfileService;
+  reports?: ReportsService;
   /** Public company applications. */
   onboarding?: OnboardingService;
   /** Database pool for the Super Admin API (read-only platform queries). */
@@ -108,6 +111,8 @@ export function createApp(deps: AppDeps = {}): Express {
       );
       app.use('/api/v1/driver', createDriverRouter(deps.auth, deps.deliveries, deps.profile));
     }
+    if (deps.reports)
+      app.use('/api/v1/company', createCompanyReportsRouter(deps.auth, deps.reports));
     if (deps.company && deps.drivers) {
       app.use('/api/v1/company', createCompanyRouter(deps.auth, deps.company, deps.drivers));
     }

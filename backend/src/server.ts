@@ -8,6 +8,7 @@ import { createCompanyService } from './modules/company/company.service.js';
 import { createDriversService } from './modules/company/drivers.service.js';
 import { createDeliveriesService } from './modules/deliveries/deliveries.service.js';
 import { createProfileService } from './modules/deliveries/profile.service.js';
+import { createReportsService } from './modules/deliveries/reports.service.js';
 import { createOnboardingService } from './modules/onboarding/onboarding.service.js';
 import { createTokenService } from './modules/auth/tokens.js';
 import { createPool } from './db/pool.js';
@@ -65,6 +66,7 @@ const app = createApp({
   drivers: pool ? createDriversService(pool) : undefined,
   deliveries,
   profile: pool ? createProfileService(pool) : undefined,
+  reports: pool ? createReportsService(pool) : undefined,
   onboarding: pool ? createOnboardingService(pool) : undefined,
   adminPool: pool,
 });

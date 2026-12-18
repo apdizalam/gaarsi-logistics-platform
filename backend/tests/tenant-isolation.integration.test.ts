@@ -21,6 +21,7 @@ import { createCompanyService } from '../src/modules/company/company.service.js'
 import { createDriversService } from '../src/modules/company/drivers.service.js';
 import { createDeliveriesService } from '../src/modules/deliveries/deliveries.service.js';
 import { createProfileService } from '../src/modules/deliveries/profile.service.js';
+import { createReportsService } from '../src/modules/deliveries/reports.service.js';
 import { createOnboardingService } from '../src/modules/onboarding/onboarding.service.js';
 import { GENEROUS_LIMITS, newRunId, phoneFactory, testAppDatabaseUrl } from './helpers.js';
 
@@ -92,6 +93,9 @@ const ROUTE_TABLE: Record<string, Access> = {
   'POST /api/v1/driver/deliveries/:id/accept': 'tenant',
   'POST /api/v1/driver/deliveries/:id/decline': 'tenant',
   'POST /api/v1/driver/deliveries/:id/status': 'tenant',
+  'GET /api/v1/company/dashboard': 'tenant',
+  'GET /api/v1/company/reports/summary': 'tenant',
+  'GET /api/v1/company/audit-logs': 'tenant',
 };
 
 interface Layer {
@@ -672,6 +676,40 @@ describe.skipIf(!url)('tenant isolation suite (REST, integration)', () => {
     },
   };
 
+  CASES['GET /api/v1/company/dashboard'] = async (role) => {
+    const res = await call('GET', '/api/v1/company/dashboard', userOf(a, role));
+    if (role === 'driver') return void expect(res.status).toBe(403);
+    expect(res.status).toBe(200);
+    // Exactly A's active drivers; B's are never counted.
+    const own = await pool.query(
+      `SELECT count(*)::int AS n FROM drivers d JOIN company_members m
+         ON m.company_id = d.company_id AND m.user_id = d.user_id
+       WHERE d.company_id = $1 AND m.status = 'ACTIVE'`,
+      [a.id],
+    );
+    expect(res.body.drivers.total).toBe(own.rows[0].n);
+  };
+
+  CASES['GET /api/v1/company/reports/summary'] = async (role) => {
+    const day = (offset: number) =>
+      new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10);
+    const path = `/api/v1/company/reports/summary?from=${day(-30)}&to=${day(1)}`;
+    const json = await call('GET', path, userOf(a, role));
+    const csv = await call('GET', `${path}&format=csv`, userOf(a, role));
+    if (role === 'driver') {
+      expect([json.status, csv.status]).toEqual([403, 403]);
+      return;
+    }
+    expect(json.status).toBe(200);
+    expect(csv.status).toBe(200);
+    expect(csv.text).not.toContain(`Pickup B-${runId}`);
+  };
+
+  CASES['GET /api/v1/company/audit-logs'] = async (role) => {
+    const res = await call('GET', '/api/v1/company/audit-logs', userOf(a, role));
+    expect(res.status).toBe(role === 'admin' ? 200 : 403);
+  };
+
   const statusOfDelivery = async (id: string) =>
     (await pool.query(`SELECT status FROM deliveries WHERE id = $1`, [id])).rows[0]
       .status as string;
@@ -687,6 +725,7 @@ describe.skipIf(!url)('tenant isolation suite (REST, integration)', () => {
       onboarding: createOnboardingService(appPool),
       deliveries: createDeliveriesService(appPool),
       profile: createProfileService(appPool),
+      reports: createReportsService(appPool),
       adminPool: appPool,
       rateLimits: GENEROUS_LIMITS,
     });

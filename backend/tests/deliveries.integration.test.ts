@@ -20,6 +20,7 @@ import {
 } from '../src/modules/deliveries/deliveries.service.js';
 import { canTransition, nextStatuses } from '../src/modules/deliveries/lifecycle.js';
 import { createProfileService } from '../src/modules/deliveries/profile.service.js';
+import { createReportsService, csvCell } from '../src/modules/deliveries/reports.service.js';
 import { newTrackingCode } from '../src/modules/deliveries/tracking.js';
 import { GENEROUS_LIMITS, newRunId, phoneFactory, testAppDatabaseUrl } from './helpers.js';
 
@@ -57,6 +58,14 @@ describe('lifecycle rules (BR-01)', () => {
     expect(nextStatuses('IN_TRANSIT', 'DRIVER').sort()).toEqual(['DELIVERED', 'FAILED']);
   });
 
+  it('CSV cells are quoted, and formulas neutralised', () => {
+    expect(csvCell('Hargeisa, road 1')).toBe('"Hargeisa, road 1"');
+    expect(csvCell('say "hi"')).toBe('"say ""hi"""');
+    expect(csvCell('=HYPERLINK("x")')).toBe(`"'=HYPERLINK(""x"")"`);
+    expect(csvCell('+252634000000')).toBe("'+252634000000");
+    expect(csvCell(null)).toBe('');
+  });
+
   it('tracking codes are random, 12 characters, without look-alike characters (BR-11)', () => {
     const codes = new Set(Array.from({ length: 500 }, newTrackingCode));
     expect(codes.size).toBe(500);
@@ -81,6 +90,7 @@ describe.skipIf(!url)('deliveries (integration)', () => {
       auth: createAuthService(appPool, tokens),
       deliveries,
       profile: createProfileService(appPool),
+      reports: createReportsService(appPool),
       rateLimits: GENEROUS_LIMITS,
     });
   });
@@ -634,6 +644,153 @@ describe.skipIf(!url)('deliveries (integration)', () => {
       expect((await as(other).delete(`/api/v1/me/places/${saved.body.place.id}`)).status).toBe(404);
       expect((await api.delete(`/api/v1/me/places/${saved.body.place.id}`)).status).toBe(204);
       expect((await api.get('/api/v1/me/places')).body.places).toEqual([]);
+    });
+  });
+
+  describe('dashboard and reports (FR-CMP-02, FR-CMP-07)', () => {
+    /** Seeds a delivery directly, created `daysAgo` days back. */
+    async function seed(
+      f: Fleet,
+      status: 'DELIVERED' | 'FAILED' | 'CANCELLED' | 'PENDING',
+      driverIndex: number | null,
+      daysAgo: number,
+      extra: { reason?: string; fee?: number; recipient?: string } = {},
+    ) {
+      const driver =
+        driverIndex === null || status === 'CANCELLED' || status === 'PENDING'
+          ? null
+          : f.drivers[driverIndex]!.id;
+      await pool.query(
+        `INSERT INTO deliveries (company_id, contact_name, contact_phone, tracking_code,
+           pickup_point, pickup_text, dropoff_point, dropoff_text, recipient_name,
+           recipient_phone, parcel_description, size_category, distance_m, fee_amount, currency,
+           created_by, status, driver_id, assigned_at, delivered_at, failure_reason, cancelled_by,
+           created_at)
+         VALUES ($1, 'Report Contact', '+252634000300', $2, ST_MakePoint(43.18, 9.93)::geography,
+           'Market', ST_MakePoint(43.19, 9.95)::geography, 'Airport road', $3,
+           '+252634000301', 'Parcel', 'SMALL', 2000, $4, 'USD', $5, $6::text, $7::uuid,
+           CASE WHEN $7::uuid IS NULL THEN NULL ELSE now() END,
+           CASE WHEN $6::text = 'DELIVERED' THEN now() - make_interval(days => $8) END,
+           $9, CASE WHEN $6::text = 'CANCELLED' THEN 'CUSTOMER' END,
+           now() - make_interval(days => $8))`,
+        [
+          f.id,
+          newTrackingCode(),
+          extra.recipient ?? 'Report Recipient',
+          extra.fee ?? 3,
+          f.admin,
+          status,
+          driver,
+          daysAgo,
+          status === 'FAILED' ? (extra.reason ?? 'Recipient not reachable') : null,
+        ],
+      );
+    }
+    /** A local (UTC+3) date `daysAgo` days back, as YYYY-MM-DD. */
+    const localDay = (daysAgo: number) =>
+      new Date(Date.now() + 3 * 3_600_000 - daysAgo * 86_400_000).toISOString().slice(0, 10);
+
+    it('counts per day, completion rate, failure reasons and per-driver totals', async () => {
+      const f = await newFleet();
+      await seed(f, 'DELIVERED', 0, 2, { fee: 4.25 });
+      await seed(f, 'DELIVERED', 0, 2, { fee: 3 });
+      await seed(f, 'DELIVERED', 1, 1, { fee: 2.5 });
+      await seed(f, 'FAILED', 1, 1, { reason: 'Wrong address' });
+      await seed(f, 'CANCELLED', null, 1);
+      await seed(f, 'DELIVERED', 0, 40); // outside the range
+      const res = await as(f.staff).get(
+        `/api/v1/company/reports/summary?from=${localDay(3)}&to=${localDay(0)}`,
+      );
+      expect(res.status).toBe(200);
+      expect(res.body.totals).toEqual({
+        deliveries: 5,
+        delivered: 3,
+        failed: 1,
+        cancelled: 1,
+        completionRate: 75,
+        revenue: { amount: '9.75', currency: 'USD' },
+      });
+      expect(res.body.perDay).toHaveLength(4);
+      expect(res.body.perDay.find((d: { date: string }) => d.date === localDay(2))).toMatchObject({
+        total: 2,
+        delivered: 2,
+      });
+      expect(res.body.failureReasons).toEqual([{ reason: 'Wrong address', count: 1 }]);
+      expect(res.body.perDriver).toEqual([
+        {
+          driverId: f.drivers[0]!.id,
+          fullName: expect.any(String),
+          delivered: 2,
+          failed: 0,
+          total: 2,
+        },
+        {
+          driverId: f.drivers[1]!.id,
+          fullName: expect.any(String),
+          delivered: 1,
+          failed: 1,
+          total: 2,
+        },
+      ]);
+    });
+
+    it('exports CSV: a header, one line per delivery, formulas neutralised', async () => {
+      const f = await newFleet();
+      await seed(f, 'DELIVERED', 0, 0, { recipient: '=cmd()' });
+      await seed(f, 'FAILED', 0, 0, { reason: 'Gate closed, nobody home' });
+      const res = await as(f.admin).get(
+        `/api/v1/company/reports/summary?from=${localDay(1)}&to=${localDay(0)}&format=csv`,
+      );
+      expect(res.status).toBe(200);
+      expect(res.headers['content-type']).toContain('text/csv');
+      expect(res.headers['content-disposition']).toContain('attachment');
+      const lines = res.text
+        .replace(/^\uFEFF/, '')
+        .trim()
+        .split('\r\n');
+      expect(lines[0]).toMatch(/^Tracking code,Created,Status,/);
+      expect(lines).toHaveLength(3);
+      expect(res.text).toContain("'=cmd()");
+      expect(res.text).toContain('"Gate closed, nobody home"');
+    });
+
+    it('refuses bad or too-long ranges', async () => {
+      const report = (q: string) => as(fleet.staff).get(`/api/v1/company/reports/summary${q}`);
+      expect((await report('?from=2026-12-10&to=2026-12-01')).status).toBe(400);
+      expect((await report('?from=2024-01-01&to=2026-01-01')).status).toBe(400);
+      expect((await report('')).status).toBe(400);
+    });
+
+    it('the dashboard shows today, drivers and alerts', async () => {
+      const f = await newFleet();
+      await seed(f, 'DELIVERED', 0, 0, { fee: 5 });
+      await seed(f, 'PENDING', null, 0);
+      await pool.query(
+        `UPDATE deliveries SET created_at = now() - interval '30 minutes'
+         WHERE company_id = $1 AND status = 'PENDING'`,
+        [f.id],
+      );
+      await pool.query(`UPDATE drivers SET availability = 'OFFLINE' WHERE id = $1`, [
+        f.drivers[1]!.id,
+      ]);
+      const res = await as(f.staff).get('/api/v1/company/dashboard');
+      expect(res.status).toBe(200);
+      expect(res.body.today.byStatus).toMatchObject({ DELIVERED: 1, PENDING: 1 });
+      expect(res.body.drivers).toEqual({ online: 1, total: 2 });
+      expect(res.body.alerts).toMatchObject({ unassigned: 1, delayed: 0 });
+      expect(res.body.revenueToday).toEqual({ amount: '5.00', currency: 'USD' });
+    });
+
+    it('the audit log lists only this company, for its admin only', async () => {
+      const d = await placeOrder();
+      await as(fleet.staff).post(`/api/v1/company/deliveries/${d.id}/assign`, {
+        driverId: fleet.drivers[0]!.id,
+      });
+      const res = await as(fleet.admin).get('/api/v1/company/audit-logs?action=delivery');
+      expect(res.status).toBe(200);
+      expect(res.body.data.map((e: { action: string }) => e.action)).toEqual(['delivery.assigned']);
+      expect(res.body.data[0]).not.toHaveProperty('ip');
+      expect((await as(fleet.staff).get('/api/v1/company/audit-logs')).status).toBe(403);
     });
   });
 });

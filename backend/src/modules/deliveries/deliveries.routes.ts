@@ -19,6 +19,7 @@ import {
 } from './deliveries.schemas.js';
 import type { Caller, DeliveriesService } from './deliveries.service.js';
 import type { ProfileService } from './profile.service.js';
+import type { ReportsService } from './reports.service.js';
 
 const idOf = (req: Request): string => {
   const id = deliveryIdSchema.safeParse(req.params.id);
@@ -262,5 +263,59 @@ export function createAvailableCompaniesRouter(
       res.json({ companies: await deliveries.availableCompanies() });
     },
   );
+  return router;
+}
+
+const reportSchema = z
+  .object({
+    from: z.iso.date(),
+    to: z.iso.date(),
+    format: z.enum(['json', 'csv']).default('json'),
+  })
+  .refine((r) => r.from <= r.to, { message: 'must be on or after "from"', path: ['to'] });
+const companyAuditSchema = z.object({
+  action: z
+    .string()
+    .regex(/^[a-z_]+(\.[a-z_]+)?$/)
+    .optional(),
+  cursor: z.string().max(200).optional(),
+});
+
+/** /api/v1/company: dashboard counts, reports and the audit log (FR-CMP-02, FR-CMP-07). */
+export function createCompanyReportsRouter(auth: AuthService, reports: ReportsService): Router {
+  const router = Router();
+  const staff = [requireAuth(auth), requireCompanyRole('COMPANY_ADMIN', 'COMPANY_STAFF')];
+
+  router.get('/dashboard', ...staff, async (req, res) => {
+    res.json(await reports.dashboard(req.tenant!, req.auth!.userId));
+  });
+
+  router.get('/reports/summary', ...staff, async (req, res) => {
+    const { format, ...range } = validate(reportSchema, req.query);
+    if (format === 'csv') {
+      const csv = await reports.csv(req.tenant!, req.auth!.userId, range);
+      res
+        .type('text/csv; charset=utf-8')
+        .set(
+          'Content-Disposition',
+          `attachment; filename="gaarsi-deliveries-${range.from}-to-${range.to}.csv"`,
+        )
+        .set('Cache-Control', 'no-store')
+        .send(csv);
+      return;
+    }
+    res.json(await reports.summary(req.tenant!, req.auth!.userId, range));
+  });
+
+  router.get(
+    '/audit-logs',
+    requireAuth(auth),
+    requireCompanyRole('COMPANY_ADMIN'),
+    async (req, res) => {
+      const filter = validate(companyAuditSchema, req.query);
+      res.json(await reports.auditLogs(req.tenant!, req.auth!.userId, filter));
+    },
+  );
+
   return router;
 }
