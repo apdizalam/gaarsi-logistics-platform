@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:gaarsi/app.dart';
 import 'package:gaarsi/core/map/gaarsi_map.dart';
 import 'package:gaarsi/features/auth/domain/auth_models.dart';
+import 'package:gaarsi/features/deliveries/domain/delivery.dart';
 import 'package:gaarsi/features/new_delivery/domain/delivery_draft.dart';
 import 'package:gaarsi/l10n/app_localizations_en.dart';
 import 'package:gaarsi/l10n/app_localizations_so.dart';
@@ -34,6 +35,7 @@ Future<void> openForm(
   WidgetTester tester,
   FakeNewDeliveryRepository repo, {
   String? language,
+  FakeDeliveriesRepository? deliveries,
 }) async {
   tester.view.physicalSize = const Size(1080, 2400);
   tester.view.devicePixelRatio = 2.5;
@@ -45,6 +47,7 @@ Future<void> openForm(
         MemoryTokenStore('refresh:u-customer'),
         language: MemoryLocaleStore(language),
         newDelivery: repo,
+        deliveries: deliveries,
       ),
       child: const GaarsiApp(),
     ),
@@ -75,11 +78,23 @@ Future<void> toPlaces(WidgetTester tester) async {
   await next(tester);
 }
 
-/// Step 2 done with two landmark descriptions.
+/// Step 2 filled: a map pin for the pickup and the saved Home for the destination, each
+/// with a landmark.
+Future<void> fillPlaces(WidgetTester tester) async {
+  await tapKey(tester, 'pickup-map');
+  await tester.tap(key('map-confirm'));
+  await tester.pumpAndSettle();
+  await type(tester, 'pickup-landmark', 'Behind the central market');
+  await tapKey(tester, 'dropoff-saved');
+  await tester.tap(key('saved-place-p-home'));
+  await tester.pumpAndSettle();
+  await type(tester, 'dropoff-landmark', 'Masalaha, near the school');
+}
+
+/// Step 2 done.
 Future<void> toParcel(WidgetTester tester) async {
   await toPlaces(tester);
-  await type(tester, 'pickup-landmark', 'Behind the central market');
-  await type(tester, 'dropoff-landmark', 'Masalaha, near the school');
+  await fillPlaces(tester);
   await next(tester);
 }
 
@@ -178,15 +193,20 @@ void main() {
       await toPlaces(tester);
 
       await next(tester);
-      expect(find.text(en.placeRequired), findsNWidgets(2));
+      expect(find.text(en.placePinRequired), findsNWidgets(2));
       expect(stepLabel(tester), en.stepOf(2, 3));
 
+      // A description alone cannot be priced: a pin is still needed.
+      await type(tester, 'pickup-landmark', 'Behind the central market');
+      await next(tester);
+      expect(find.text(en.placePinRequired), findsNWidgets(2));
+
+      await fillPlaces(tester);
       await type(tester, 'pickup-landmark', 'Mall');
       await next(tester);
       expect(find.text(en.landmarkTooShort), findsOneWidget);
 
       await type(tester, 'pickup-landmark', 'Behind the central market');
-      await type(tester, 'dropoff-landmark', 'Masalaha, near the school');
       await next(tester);
       expect(stepLabel(tester), en.stepOf(3, 3));
     });
@@ -213,9 +233,9 @@ void main() {
       expect(find.text(en.pinOnMap), findsOneWidget);
       expect(find.text('9.56240, 44.07700'), findsOneWidget);
 
-      // A pin is enough for the pickup; the destination still needs something.
+      // A pin is enough for the pickup; the destination still needs one.
       await next(tester);
-      expect(find.text(en.placeRequired), findsOneWidget);
+      expect(find.text(en.placePinRequired), findsOneWidget);
 
       await tapKey(tester, 'pickup-clear-pin');
       expect(key('pickup-pin'), findsNothing);
@@ -350,7 +370,12 @@ void main() {
     testWidgets('a complete form opens the review with everything', (
       tester,
     ) async {
-      await openForm(tester, FakeNewDeliveryRepository());
+      final deliveries = FakeDeliveriesRepository();
+      await openForm(
+        tester,
+        FakeNewDeliveryRepository(),
+        deliveries: deliveries,
+      );
       await toParcel(tester);
       await type(tester, 'recipient-name', 'Hodan Ali');
       await type(tester, 'recipient-phone', '+252 63 4000001');
@@ -362,16 +387,47 @@ void main() {
       expect(key('delivery-review'), findsOneWidget);
       expect(find.text(en.reviewTitle), findsOneWidget);
       expect(find.text('Borama Express'), findsOneWidget);
-      expect(find.text('Behind the central market'), findsOneWidget);
-      expect(find.text('Masalaha, near the school'), findsOneWidget);
+      expect(
+        find.text('${en.pinOnMap} · Behind the central market'),
+        findsOneWidget,
+      );
+      expect(find.text('Home · Masalaha, near the school'), findsOneWidget);
       expect(find.text('Hodan Ali · +252 63 4000001'), findsOneWidget);
       expect(find.text('Documents · ${en.sizeMedium}'), findsOneWidget);
       expect(find.text('Call before arriving'), findsOneWidget);
-      expect(key('review-next-update'), findsOneWidget);
+      // FR-CUS-02: the backend's fee before sending.
+      expect(find.text('3.20 USD'), findsOneWidget);
+      expect(find.text(en.distanceKm('2.4')), findsOneWidget);
+      expect(key('review-payment-note'), findsOneWidget);
+      expect(deliveries.created, isEmpty);
 
+      // Edit goes back to the form; Review returns.
       await tapKey(tester, 'review-edit');
       expect(key('delivery-review'), findsNothing);
       expect(stepLabel(tester), en.stepOf(3, 3));
+      await next(tester);
+
+      // Send: the body has no fee (BR-08), the phone is international, the key is set.
+      deliveries.nextCreate = Delivery.fromJson({
+        'id': 'd-new',
+        'trackingCode': 'GNEWCODE2345',
+        'status': 'PENDING',
+        'pickupText': '9.56240, 44.07700',
+        'dropoffText': 'Home',
+        'createdAt': '2026-12-17T07:00:00.000Z',
+      });
+      await tapKey(tester, 'review-send');
+      final (body, idempotencyKey) = deliveries.created.single;
+      expect(body['companyId'], 'c-1');
+      expect(body.containsKey('feeAmount'), isFalse);
+      expect(body['recipientPhone'], '+252634000001');
+      expect(body['sizeCategory'], 'MEDIUM');
+      expect((body['pickup'] as Map)['landmark'], 'Behind the central market');
+      expect((body['dropoff'] as Map)['text'], 'Home');
+      expect(idempotencyKey, hasLength(24));
+      expect(find.text(en.requestSent('GNEWCODE2345')), findsOneWidget);
+      expect(key('delivery-detail'), findsOneWidget);
+      expect(find.text('GNEWCODE2345'), findsWidgets);
     });
 
     test('phone numbers: 7 to 15 digits, optional +, spaces and dashes', () {
@@ -438,8 +494,7 @@ void main() {
       await check();
       await toPlaces(tester);
       await check();
-      await type(tester, 'pickup-landmark', 'Behind the central market');
-      await type(tester, 'dropoff-landmark', 'Masalaha, near the school');
+      await fillPlaces(tester);
       await next(tester);
       await check();
       handle.dispose();

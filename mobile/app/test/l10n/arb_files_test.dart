@@ -64,7 +64,12 @@ void main() {
 
   test('Somali is translated, not copied from English', () {
     // Names that are the same in both languages on purpose.
-    const same = {'appTitle', 'languageSomali', 'languageEnglish'};
+    const same = {
+      'appTitle',
+      'languageSomali',
+      'languageEnglish',
+      'distanceKm', // "{km} km": the unit is the same in Somali.
+    };
     final copied = keys(en)
         .where((k) => !same.contains(k) && en[k] == so[k])
         .toList();

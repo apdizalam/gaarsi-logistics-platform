@@ -904,6 +904,46 @@ const server = createServer(async (req, res) => {
     return error(res, 404, 'NOT_FOUND', 'Not found');
   }
 
+  // FR-CMP-06: the live map (GET /api/v1/company/live), like the real API. The first
+  // online driver stands at the pickup of the first moving delivery.
+  if (url.pathname === '/api/v1/company/live' && req.method === 'GET') {
+    const token = (req.headers.authorization ?? '').replace(/^Bearer /, '');
+    const u = byId.get(access.get(token));
+    if (!u) return error(res, 401, 'UNAUTHENTICATED', 'Authentication required');
+    const role = u.memberships[0]?.role;
+    if (role !== 'COMPANY_ADMIN' && role !== 'COMPANY_STAFF')
+      return error(res, 403, 'FORBIDDEN', 'You do not have access to this');
+    const ACTIVE = ['PENDING', 'ASSIGNED', 'ACCEPTED', 'PICKED_UP', 'IN_TRANSIT'];
+    const active = deliveries.filter((d) => ACTIVE.includes(d.status));
+    const moving = active.find((d) => ['PICKED_UP', 'IN_TRANSIT'].includes(d.status));
+    const live = drivers.filter((d) => d.membershipStatus === 'ACTIVE');
+    return send(res, 200, {
+      at: new Date().toISOString(),
+      drivers: live.map((d, i) => ({
+        id: d.id,
+        fullName: d.fullName,
+        vehicleType: d.vehicleType,
+        plateNumber: d.plateNumber,
+        availability: d.availability,
+        location:
+          d.availability === 'ONLINE' && i === 0 && moving
+            ? { ...moving.pickup, recordedAt: new Date().toISOString() }
+            : null,
+        activeDeliveries: d.availability === 'ONLINE' && i === 0 ? 1 : 0,
+      })),
+      deliveries: active.map((d) => ({
+        id: d.id,
+        trackingCode: d.trackingCode,
+        status: d.status,
+        driverId: d.driver ? (live[0]?.id ?? null) : null,
+        pickup: { ...d.pickup, text: d.pickupText },
+        dropoff: { ...d.dropoff, text: d.dropoffText },
+        createdAt: d.createdAt,
+        isDemo: false,
+      })),
+    });
+  }
+
   // Company drivers (GET, POST, PATCH /api/v1/company/drivers), like the real API.
   if (url.pathname.startsWith('/api/v1/company/drivers')) {
     const token = (req.headers.authorization ?? '').replace(/^Bearer /, '');

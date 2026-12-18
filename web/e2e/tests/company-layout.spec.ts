@@ -5,8 +5,10 @@ import { logIn, mock, PHONES } from './helpers';
 // Task 52 smoke test: the Company Dashboard's layout, navigation and protected sections.
 
 test.use({ baseURL: COMPANY_URL });
-test.beforeEach(async ({ request }) => {
+test.beforeEach(async ({ page, request }) => {
   await mock(request, '/__test/reset');
+  // Never load OpenStreetMap tiles from tests (OSM tile usage policy, doc 08).
+  await page.route(/tile\.openstreetmap\.org/, (route) => route.abort());
 });
 
 const SECTIONS = [

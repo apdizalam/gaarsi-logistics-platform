@@ -785,5 +785,328 @@
   "filterByStatus": "Filter by status",
   "@filterByStatus": {
     "description": "Accessibility label of the status filter chips"
+  },
+  "deliveryDetailTitle": "Delivery",
+  "@deliveryDetailTitle": {
+    "description": "Detail screen title"
+  },
+  "demoRecordBanner": "Demo record: sample data for the portfolio, not a real delivery.",
+  "@demoRecordBanner": {
+    "description": "Banner on demonstration deliveries"
+  },
+  "demoBadge": "Demo",
+  "@demoBadge": {
+    "description": "Short badge on demonstration deliveries"
+  },
+  "detailLoadFailed": "We couldn’t load this delivery.",
+  "@detailLoadFailed": {
+    "description": "Detail load error"
+  },
+  "progressTitle": "Progress",
+  "@progressTitle": {
+    "description": "Progress card title"
+  },
+  "deliveryCancelledBody": "This delivery was cancelled.",
+  "@deliveryCancelledBody": {
+    "description": "Shown for a cancelled delivery"
+  },
+  "deliveryFailedBody": "The driver could not deliver: {reason}",
+  "@deliveryFailedBody": {
+    "description": "Shown for a failed delivery",
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "deliveredBody": "Delivered. Thank you for using GAARSI.",
+  "@deliveredBody": {
+    "description": "Shown for a delivered delivery"
+  },
+  "driverTitle": "Driver",
+  "@driverTitle": {
+    "description": "Driver card title"
+  },
+  "noDriverYet": "Waiting for the company to assign a driver.",
+  "@noDriverYet": {
+    "description": "No driver yet"
+  },
+  "customerTitle": "Customer",
+  "@customerTitle": {
+    "description": "Customer card title for drivers"
+  },
+  "routeTitle": "Route",
+  "@routeTitle": {
+    "description": "Route card title"
+  },
+  "parcelTitle": "Parcel",
+  "@parcelTitle": {
+    "description": "Parcel card title"
+  },
+  "feeLabel": "Fee",
+  "@feeLabel": {
+    "description": "Fee label"
+  },
+  "cashOnDelivery": "Paid in cash on delivery",
+  "@cashOnDelivery": {
+    "description": "Payment method"
+  },
+  "distanceKm": "{km} km",
+  "@distanceKm": {
+    "description": "Distance",
+    "placeholders": {
+      "km": {
+        "type": "String"
+      }
+    }
+  },
+  "timelineTitle": "Timeline",
+  "@timelineTitle": {
+    "description": "Timeline card title"
+  },
+  "timelineBy": "by {name}",
+  "@timelineBy": {
+    "description": "Who made a change",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "timelineSystem": "automatically",
+  "@timelineSystem": {
+    "description": "A change made by GAARSI itself"
+  },
+  "timelineEmpty": "No changes yet.",
+  "@timelineEmpty": {
+    "description": "Empty timeline"
+  },
+  "cancelDelivery": "Cancel delivery",
+  "@cancelDelivery": {
+    "description": "Customer cancel button"
+  },
+  "cancelConfirmTitle": "Cancel this delivery?",
+  "@cancelConfirmTitle": {
+    "description": "Cancel dialog title"
+  },
+  "cancelConfirmBody": "The company and the driver are told straight away. This cannot be undone.",
+  "@cancelConfirmBody": {
+    "description": "Cancel dialog body"
+  },
+  "keepDelivery": "Keep it",
+  "@keepDelivery": {
+    "description": "Cancel dialog: keep"
+  },
+  "deliveryCancelledToast": "Delivery cancelled.",
+  "@deliveryCancelledToast": {
+    "description": "After cancelling"
+  },
+  "acceptJob": "Accept job",
+  "@acceptJob": {
+    "description": "Driver accept button"
+  },
+  "declineJob": "Decline",
+  "@declineJob": {
+    "description": "Driver decline button"
+  },
+  "declineConfirmTitle": "Decline this job?",
+  "@declineConfirmTitle": {
+    "description": "Decline dialog title"
+  },
+  "declineConfirmBody": "It goes back to your company to assign again.",
+  "@declineConfirmBody": {
+    "description": "Decline dialog body"
+  },
+  "markPickedUp": "I have the parcel",
+  "@markPickedUp": {
+    "description": "Driver: picked up"
+  },
+  "markInTransit": "Start the trip",
+  "@markInTransit": {
+    "description": "Driver: in transit"
+  },
+  "markDelivered": "Delivered",
+  "@markDelivered": {
+    "description": "Driver: delivered"
+  },
+  "markFailed": "Could not deliver",
+  "@markFailed": {
+    "description": "Driver: failed"
+  },
+  "receivedByTitle": "Who received the parcel?",
+  "@receivedByTitle": {
+    "description": "Delivered dialog title"
+  },
+  "receivedByLabel": "Name of the person (optional)",
+  "@receivedByLabel": {
+    "description": "Delivered dialog field"
+  },
+  "confirmDelivered": "Confirm delivery",
+  "@confirmDelivered": {
+    "description": "Delivered dialog confirm"
+  },
+  "failReasonTitle": "Why could it not be delivered?",
+  "@failReasonTitle": {
+    "description": "Failed dialog title"
+  },
+  "failReasonLabel": "Reason",
+  "@failReasonLabel": {
+    "description": "Failed dialog field"
+  },
+  "failReasonHint": "For example: nobody at the address",
+  "@failReasonHint": {
+    "description": "Failed dialog hint"
+  },
+  "confirmFailed": "Report failure",
+  "@confirmFailed": {
+    "description": "Failed dialog confirm"
+  },
+  "jobAccepted": "Job accepted. Head to the pickup.",
+  "@jobAccepted": {
+    "description": "After accepting"
+  },
+  "jobDeclined": "Job declined.",
+  "@jobDeclined": {
+    "description": "After declining"
+  },
+  "statusSaved": "Status updated.",
+  "@statusSaved": {
+    "description": "After a status change"
+  },
+  "errorStatusChanged": "This delivery has just changed. It has been refreshed.",
+  "@errorStatusChanged": {
+    "description": "Invalid transition error"
+  },
+  "errorNotFound": "This delivery could not be found.",
+  "@errorNotFound": {
+    "description": "Not found error"
+  },
+  "errorOutsideArea": "One of the places is outside the area GAARSI serves.",
+  "@errorOutsideArea": {
+    "description": "Outside service area"
+  },
+  "errorCompanyUnavailable": "This company is not taking deliveries right now. Choose another.",
+  "@errorCompanyUnavailable": {
+    "description": "Company not available"
+  },
+  "quoteLoading": "Working out the fee…",
+  "@quoteLoading": {
+    "description": "Quote loading"
+  },
+  "quoteFailed": "We couldn’t work out the fee.",
+  "@quoteFailed": {
+    "description": "Quote failed"
+  },
+  "sendRequest": "Send request",
+  "@sendRequest": {
+    "description": "Review: send button"
+  },
+  "requestSent": "Request sent. Tracking code {code}.",
+  "@requestSent": {
+    "description": "After sending",
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "reviewPaymentNote": "You pay the driver in cash when the parcel arrives. The fee comes from the company’s prices.",
+  "@reviewPaymentNote": {
+    "description": "Review: payment note"
+  },
+  "placePinRequired": "Put a pin on the map or choose a saved place, so the fee can be worked out.",
+  "@placePinRequired": {
+    "description": "Validation: a pin is needed"
+  },
+  "trackingCodeLabel": "Tracking code",
+  "@trackingCodeLabel": {
+    "description": "Tracking code label"
+  },
+  "callLabel": "Phone",
+  "@callLabel": {
+    "description": "Phone label"
+  },
+  "liveUpdating": "Updates automatically",
+  "@liveUpdating": {
+    "description": "Small note that the screen refreshes"
+  },
+  "failReasonTooShort": "Write at least 3 characters.",
+  "@failReasonTooShort": {
+    "description": "Validation: failure reason too short"
+  },
+  "liveBadge": "Live",
+  "@liveBadge": {
+    "description": "Badge on the map while the driver's position is updating live"
+  },
+  "driverSeenAt": "Driver position at {time}",
+  "@driverSeenAt": {
+    "description": "Under the map: when the driver's position was last received",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "waitingForDriverPosition": "Waiting for the driver's position",
+  "@waitingForDriverPosition": {
+    "description": "Under the map before the first driver position arrives"
+  },
+  "liveConnectionLost": "Live connection lost. Checking every 10 seconds.",
+  "@liveConnectionLost": {
+    "description": "Under the map while the socket is down and the app polls"
+  },
+  "driverOnMap": "Driver",
+  "@driverOnMap": {
+    "description": "Accessibility label of the driver's marker on the map"
+  },
+  "sharingOnTitle": "Sharing your location",
+  "@sharingOnTitle": {
+    "description": "Driver home card title while GPS is shared"
+  },
+  "sharingOnBody": "The customer of {code} and your company can see where you are until the delivery ends or you go offline.",
+  "@sharingOnBody": {
+    "description": "Driver home card body while GPS is shared",
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "sharingLastSent": "Last sent at {time}",
+  "@sharingLastSent": {
+    "description": "Driver home card: when the last position was sent",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "sharingPermissionTitle": "Allow location to share your trip",
+  "@sharingPermissionTitle": {
+    "description": "Driver home card title when location permission is needed"
+  },
+  "sharingPermissionBody": "GAARSI uses your location only while you are online with an accepted delivery, so the customer and your company can follow it. Sharing stops when the delivery ends or you go offline.",
+  "@sharingPermissionBody": {
+    "description": "Driver home card: why location is needed (PRV-01)"
+  },
+  "allowLocation": "Allow location",
+  "@allowLocation": {
+    "description": "Button: asks for the location permission"
+  },
+  "sharingBlockedBody": "Location is blocked for GAARSI. Turn it on in Settings to share your trip.",
+  "@sharingBlockedBody": {
+    "description": "Driver home card when the permission was denied for good"
+  },
+  "openSettings": "Open settings",
+  "@openSettings": {
+    "description": "Button: opens the system settings"
+  },
+  "sharingServiceOffBody": "Your phone's location is turned off. Turn it on to share your trip.",
+  "@sharingServiceOffBody": {
+    "description": "Driver home card when the phone's location service is off"
+  },
+  "turnOnLocation": "Turn on location",
+  "@turnOnLocation": {
+    "description": "Button: opens the location settings"
   }
 }

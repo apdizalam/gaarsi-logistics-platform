@@ -152,3 +152,44 @@ abstract final class DraftRules {
     return phone.hasMatch(v) && digits >= 7 && digits <= 15;
   }
 }
+
+/// A phone number as the backend wants it: "+252634000001". Local Somaliland numbers
+/// ("0634000001", "634000001") get the +252 country code.
+String toInternationalPhone(String value) {
+  final digits = value.replaceAll(RegExp(r'[^0-9+]'), '');
+  if (digits.startsWith('+')) return digits;
+  if (digits.startsWith('00')) return '+${digits.substring(2)}';
+  if (digits.startsWith('252')) return '+$digits';
+  if (digits.startsWith('0')) return '+252${digits.substring(1)}';
+  return '+252$digits';
+}
+
+/// One end of the trip as `POST /deliveries` takes it. Needs a pin.
+Map<String, dynamic> placeBody(PlaceChoice p) {
+  final landmark = p.landmark.trim();
+  final text =
+      p.savedPlace?.addressText ??
+      p.savedPlace?.label ??
+      (landmark.isEmpty ? formatPoint(p.point!) : null);
+  return {
+    'lat': p.point!.latitude,
+    'lng': p.point!.longitude,
+    'text': ?text,
+    if (landmark.isNotEmpty) 'landmark': landmark,
+  };
+}
+
+extension DraftRequest on DeliveryDraft {
+  /// The request body for `POST /api/v1/deliveries` (FR-CUS-01). The fee is never sent
+  /// (BR-08). Call only once the form is valid (company, both pins, size).
+  Map<String, dynamic> toRequest() => {
+    'companyId': company!.id,
+    'pickup': placeBody(pickup),
+    'dropoff': placeBody(dropoff),
+    'recipientName': recipientName.trim(),
+    'recipientPhone': toInternationalPhone(recipientPhone.trim()),
+    'parcelDescription': parcelDescription.trim(),
+    'sizeCategory': size!.apiValue,
+    if (notes.trim().isNotEmpty) 'notes': notes.trim(),
+  };
+}

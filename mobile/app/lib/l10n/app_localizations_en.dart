@@ -589,4 +589,246 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get filterByStatus => 'Filter by status';
+
+  @override
+  String get deliveryDetailTitle => 'Delivery';
+
+  @override
+  String get demoRecordBanner =>
+      'Demo record: sample data for the portfolio, not a real delivery.';
+
+  @override
+  String get demoBadge => 'Demo';
+
+  @override
+  String get detailLoadFailed => 'We couldn’t load this delivery.';
+
+  @override
+  String get progressTitle => 'Progress';
+
+  @override
+  String get deliveryCancelledBody => 'This delivery was cancelled.';
+
+  @override
+  String deliveryFailedBody(String reason) {
+    return 'The driver could not deliver: $reason';
+  }
+
+  @override
+  String get deliveredBody => 'Delivered. Thank you for using GAARSI.';
+
+  @override
+  String get driverTitle => 'Driver';
+
+  @override
+  String get noDriverYet => 'Waiting for the company to assign a driver.';
+
+  @override
+  String get customerTitle => 'Customer';
+
+  @override
+  String get routeTitle => 'Route';
+
+  @override
+  String get parcelTitle => 'Parcel';
+
+  @override
+  String get feeLabel => 'Fee';
+
+  @override
+  String get cashOnDelivery => 'Paid in cash on delivery';
+
+  @override
+  String distanceKm(String km) {
+    return '$km km';
+  }
+
+  @override
+  String get timelineTitle => 'Timeline';
+
+  @override
+  String timelineBy(String name) {
+    return 'by $name';
+  }
+
+  @override
+  String get timelineSystem => 'automatically';
+
+  @override
+  String get timelineEmpty => 'No changes yet.';
+
+  @override
+  String get cancelDelivery => 'Cancel delivery';
+
+  @override
+  String get cancelConfirmTitle => 'Cancel this delivery?';
+
+  @override
+  String get cancelConfirmBody =>
+      'The company and the driver are told straight away. This cannot be undone.';
+
+  @override
+  String get keepDelivery => 'Keep it';
+
+  @override
+  String get deliveryCancelledToast => 'Delivery cancelled.';
+
+  @override
+  String get acceptJob => 'Accept job';
+
+  @override
+  String get declineJob => 'Decline';
+
+  @override
+  String get declineConfirmTitle => 'Decline this job?';
+
+  @override
+  String get declineConfirmBody =>
+      'It goes back to your company to assign again.';
+
+  @override
+  String get markPickedUp => 'I have the parcel';
+
+  @override
+  String get markInTransit => 'Start the trip';
+
+  @override
+  String get markDelivered => 'Delivered';
+
+  @override
+  String get markFailed => 'Could not deliver';
+
+  @override
+  String get receivedByTitle => 'Who received the parcel?';
+
+  @override
+  String get receivedByLabel => 'Name of the person (optional)';
+
+  @override
+  String get confirmDelivered => 'Confirm delivery';
+
+  @override
+  String get failReasonTitle => 'Why could it not be delivered?';
+
+  @override
+  String get failReasonLabel => 'Reason';
+
+  @override
+  String get failReasonHint => 'For example: nobody at the address';
+
+  @override
+  String get confirmFailed => 'Report failure';
+
+  @override
+  String get jobAccepted => 'Job accepted. Head to the pickup.';
+
+  @override
+  String get jobDeclined => 'Job declined.';
+
+  @override
+  String get statusSaved => 'Status updated.';
+
+  @override
+  String get errorStatusChanged =>
+      'This delivery has just changed. It has been refreshed.';
+
+  @override
+  String get errorNotFound => 'This delivery could not be found.';
+
+  @override
+  String get errorOutsideArea =>
+      'One of the places is outside the area GAARSI serves.';
+
+  @override
+  String get errorCompanyUnavailable =>
+      'This company is not taking deliveries right now. Choose another.';
+
+  @override
+  String get quoteLoading => 'Working out the fee…';
+
+  @override
+  String get quoteFailed => 'We couldn’t work out the fee.';
+
+  @override
+  String get sendRequest => 'Send request';
+
+  @override
+  String requestSent(String code) {
+    return 'Request sent. Tracking code $code.';
+  }
+
+  @override
+  String get reviewPaymentNote =>
+      'You pay the driver in cash when the parcel arrives. The fee comes from the company’s prices.';
+
+  @override
+  String get placePinRequired =>
+      'Put a pin on the map or choose a saved place, so the fee can be worked out.';
+
+  @override
+  String get trackingCodeLabel => 'Tracking code';
+
+  @override
+  String get callLabel => 'Phone';
+
+  @override
+  String get liveUpdating => 'Updates automatically';
+
+  @override
+  String get failReasonTooShort => 'Write at least 3 characters.';
+
+  @override
+  String get liveBadge => 'Live';
+
+  @override
+  String driverSeenAt(String time) {
+    return 'Driver position at $time';
+  }
+
+  @override
+  String get waitingForDriverPosition => 'Waiting for the driver\'s position';
+
+  @override
+  String get liveConnectionLost =>
+      'Live connection lost. Checking every 10 seconds.';
+
+  @override
+  String get driverOnMap => 'Driver';
+
+  @override
+  String get sharingOnTitle => 'Sharing your location';
+
+  @override
+  String sharingOnBody(String code) {
+    return 'The customer of $code and your company can see where you are until the delivery ends or you go offline.';
+  }
+
+  @override
+  String sharingLastSent(String time) {
+    return 'Last sent at $time';
+  }
+
+  @override
+  String get sharingPermissionTitle => 'Allow location to share your trip';
+
+  @override
+  String get sharingPermissionBody =>
+      'GAARSI uses your location only while you are online with an accepted delivery, so the customer and your company can follow it. Sharing stops when the delivery ends or you go offline.';
+
+  @override
+  String get allowLocation => 'Allow location';
+
+  @override
+  String get sharingBlockedBody =>
+      'Location is blocked for GAARSI. Turn it on in Settings to share your trip.';
+
+  @override
+  String get openSettings => 'Open settings';
+
+  @override
+  String get sharingServiceOffBody =>
+      'Your phone\'s location is turned off. Turn it on to share your trip.';
+
+  @override
+  String get turnOnLocation => 'Turn on location';
 }

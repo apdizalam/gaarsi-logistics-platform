@@ -4,12 +4,15 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Suspense, type ReactNode } from 'react';
 import {
+  ASSIGNABLE,
+  ASSIGN_ERRORS,
   CANCELLABLE,
   SIZE_LABELS,
   getDelivery,
   type DeliveryEvent,
 } from '../../../../lib/deliveries';
 import { formatDateTime, formatDistance, formatMoney } from '../../../../lib/format';
+import { AssignPanel } from './assign-panel';
 import { CancelDelivery } from './cancel-delivery';
 
 export const metadata = { title: 'Delivery' };
@@ -33,6 +36,7 @@ const roleNames: Record<string, string> = {
   COMPANY_ADMIN: 'Company Admin',
   COMPANY_STAFF: 'Staff',
   SYSTEM: 'GAARSI',
+  PARTNER_API: 'Partner system',
 };
 
 /** The timeline (BR-02): every status change, oldest first. */
@@ -110,7 +114,15 @@ async function Content({
       ? `Delivery ${d.trackingCode} was created. Give the customer this tracking code.`
       : flags.cancelled !== undefined
         ? `Delivery ${d.trackingCode} was cancelled.`
-        : null;
+        : flags.assigned !== undefined && d.driver
+          ? `Assigned to ${d.driver.fullName}. They are asked to accept it in the GAARSI app.`
+          : flags.unassigned !== undefined
+            ? 'The driver was taken off. The delivery is back in the queue.'
+            : null;
+  const error =
+    typeof flags.error === 'string'
+      ? (ASSIGN_ERRORS[flags.error] ?? 'That did not work. Reload the page and try again.')
+      : null;
 
   return (
     <>
@@ -133,6 +145,11 @@ async function Content({
       {notice && (
         <p role="status" className="rounded-md bg-success-surface px-4 py-3 text-success-text">
           {notice}
+        </p>
+      )}
+      {error && (
+        <p role="alert" className="rounded-md bg-error-surface px-4 py-3 text-error-text">
+          {error}
         </p>
       )}
       {d.status === 'FAILED' && d.failureReason && (
@@ -198,7 +215,15 @@ async function Content({
                 [
                   'Driver',
                   d.driver ? (
-                    d.driver.fullName
+                    <>
+                      {d.driver.fullName}
+                      {d.driver.phone && (
+                        <span className="text-muted-foreground tabular-nums">
+                          {' '}
+                          {d.driver.phone}
+                        </span>
+                      )}
+                    </>
                   ) : (
                     <span className="text-muted-foreground">Not assigned yet</span>
                   ),
@@ -215,6 +240,11 @@ async function Content({
           </Card>
         </div>
         <div className="flex flex-col gap-6">
+          {ASSIGNABLE.includes(d.status) && (
+            <Suspense fallback={<p className="text-muted-foreground">Loading drivers…</p>}>
+              <AssignPanel delivery={d} />
+            </Suspense>
+          )}
           <Card title="Timeline">
             <Timeline events={events} />
           </Card>

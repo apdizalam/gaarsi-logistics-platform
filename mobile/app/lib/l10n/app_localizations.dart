@@ -1156,6 +1156,438 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Filter by status'**
   String get filterByStatus;
+
+  /// Detail screen title
+  ///
+  /// In en, this message translates to:
+  /// **'Delivery'**
+  String get deliveryDetailTitle;
+
+  /// Banner on demonstration deliveries
+  ///
+  /// In en, this message translates to:
+  /// **'Demo record: sample data for the portfolio, not a real delivery.'**
+  String get demoRecordBanner;
+
+  /// Short badge on demonstration deliveries
+  ///
+  /// In en, this message translates to:
+  /// **'Demo'**
+  String get demoBadge;
+
+  /// Detail load error
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn’t load this delivery.'**
+  String get detailLoadFailed;
+
+  /// Progress card title
+  ///
+  /// In en, this message translates to:
+  /// **'Progress'**
+  String get progressTitle;
+
+  /// Shown for a cancelled delivery
+  ///
+  /// In en, this message translates to:
+  /// **'This delivery was cancelled.'**
+  String get deliveryCancelledBody;
+
+  /// Shown for a failed delivery
+  ///
+  /// In en, this message translates to:
+  /// **'The driver could not deliver: {reason}'**
+  String deliveryFailedBody(String reason);
+
+  /// Shown for a delivered delivery
+  ///
+  /// In en, this message translates to:
+  /// **'Delivered. Thank you for using GAARSI.'**
+  String get deliveredBody;
+
+  /// Driver card title
+  ///
+  /// In en, this message translates to:
+  /// **'Driver'**
+  String get driverTitle;
+
+  /// No driver yet
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for the company to assign a driver.'**
+  String get noDriverYet;
+
+  /// Customer card title for drivers
+  ///
+  /// In en, this message translates to:
+  /// **'Customer'**
+  String get customerTitle;
+
+  /// Route card title
+  ///
+  /// In en, this message translates to:
+  /// **'Route'**
+  String get routeTitle;
+
+  /// Parcel card title
+  ///
+  /// In en, this message translates to:
+  /// **'Parcel'**
+  String get parcelTitle;
+
+  /// Fee label
+  ///
+  /// In en, this message translates to:
+  /// **'Fee'**
+  String get feeLabel;
+
+  /// Payment method
+  ///
+  /// In en, this message translates to:
+  /// **'Paid in cash on delivery'**
+  String get cashOnDelivery;
+
+  /// Distance
+  ///
+  /// In en, this message translates to:
+  /// **'{km} km'**
+  String distanceKm(String km);
+
+  /// Timeline card title
+  ///
+  /// In en, this message translates to:
+  /// **'Timeline'**
+  String get timelineTitle;
+
+  /// Who made a change
+  ///
+  /// In en, this message translates to:
+  /// **'by {name}'**
+  String timelineBy(String name);
+
+  /// A change made by GAARSI itself
+  ///
+  /// In en, this message translates to:
+  /// **'automatically'**
+  String get timelineSystem;
+
+  /// Empty timeline
+  ///
+  /// In en, this message translates to:
+  /// **'No changes yet.'**
+  String get timelineEmpty;
+
+  /// Customer cancel button
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel delivery'**
+  String get cancelDelivery;
+
+  /// Cancel dialog title
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel this delivery?'**
+  String get cancelConfirmTitle;
+
+  /// Cancel dialog body
+  ///
+  /// In en, this message translates to:
+  /// **'The company and the driver are told straight away. This cannot be undone.'**
+  String get cancelConfirmBody;
+
+  /// Cancel dialog: keep
+  ///
+  /// In en, this message translates to:
+  /// **'Keep it'**
+  String get keepDelivery;
+
+  /// After cancelling
+  ///
+  /// In en, this message translates to:
+  /// **'Delivery cancelled.'**
+  String get deliveryCancelledToast;
+
+  /// Driver accept button
+  ///
+  /// In en, this message translates to:
+  /// **'Accept job'**
+  String get acceptJob;
+
+  /// Driver decline button
+  ///
+  /// In en, this message translates to:
+  /// **'Decline'**
+  String get declineJob;
+
+  /// Decline dialog title
+  ///
+  /// In en, this message translates to:
+  /// **'Decline this job?'**
+  String get declineConfirmTitle;
+
+  /// Decline dialog body
+  ///
+  /// In en, this message translates to:
+  /// **'It goes back to your company to assign again.'**
+  String get declineConfirmBody;
+
+  /// Driver: picked up
+  ///
+  /// In en, this message translates to:
+  /// **'I have the parcel'**
+  String get markPickedUp;
+
+  /// Driver: in transit
+  ///
+  /// In en, this message translates to:
+  /// **'Start the trip'**
+  String get markInTransit;
+
+  /// Driver: delivered
+  ///
+  /// In en, this message translates to:
+  /// **'Delivered'**
+  String get markDelivered;
+
+  /// Driver: failed
+  ///
+  /// In en, this message translates to:
+  /// **'Could not deliver'**
+  String get markFailed;
+
+  /// Delivered dialog title
+  ///
+  /// In en, this message translates to:
+  /// **'Who received the parcel?'**
+  String get receivedByTitle;
+
+  /// Delivered dialog field
+  ///
+  /// In en, this message translates to:
+  /// **'Name of the person (optional)'**
+  String get receivedByLabel;
+
+  /// Delivered dialog confirm
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm delivery'**
+  String get confirmDelivered;
+
+  /// Failed dialog title
+  ///
+  /// In en, this message translates to:
+  /// **'Why could it not be delivered?'**
+  String get failReasonTitle;
+
+  /// Failed dialog field
+  ///
+  /// In en, this message translates to:
+  /// **'Reason'**
+  String get failReasonLabel;
+
+  /// Failed dialog hint
+  ///
+  /// In en, this message translates to:
+  /// **'For example: nobody at the address'**
+  String get failReasonHint;
+
+  /// Failed dialog confirm
+  ///
+  /// In en, this message translates to:
+  /// **'Report failure'**
+  String get confirmFailed;
+
+  /// After accepting
+  ///
+  /// In en, this message translates to:
+  /// **'Job accepted. Head to the pickup.'**
+  String get jobAccepted;
+
+  /// After declining
+  ///
+  /// In en, this message translates to:
+  /// **'Job declined.'**
+  String get jobDeclined;
+
+  /// After a status change
+  ///
+  /// In en, this message translates to:
+  /// **'Status updated.'**
+  String get statusSaved;
+
+  /// Invalid transition error
+  ///
+  /// In en, this message translates to:
+  /// **'This delivery has just changed. It has been refreshed.'**
+  String get errorStatusChanged;
+
+  /// Not found error
+  ///
+  /// In en, this message translates to:
+  /// **'This delivery could not be found.'**
+  String get errorNotFound;
+
+  /// Outside service area
+  ///
+  /// In en, this message translates to:
+  /// **'One of the places is outside the area GAARSI serves.'**
+  String get errorOutsideArea;
+
+  /// Company not available
+  ///
+  /// In en, this message translates to:
+  /// **'This company is not taking deliveries right now. Choose another.'**
+  String get errorCompanyUnavailable;
+
+  /// Quote loading
+  ///
+  /// In en, this message translates to:
+  /// **'Working out the fee…'**
+  String get quoteLoading;
+
+  /// Quote failed
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn’t work out the fee.'**
+  String get quoteFailed;
+
+  /// Review: send button
+  ///
+  /// In en, this message translates to:
+  /// **'Send request'**
+  String get sendRequest;
+
+  /// After sending
+  ///
+  /// In en, this message translates to:
+  /// **'Request sent. Tracking code {code}.'**
+  String requestSent(String code);
+
+  /// Review: payment note
+  ///
+  /// In en, this message translates to:
+  /// **'You pay the driver in cash when the parcel arrives. The fee comes from the company’s prices.'**
+  String get reviewPaymentNote;
+
+  /// Validation: a pin is needed
+  ///
+  /// In en, this message translates to:
+  /// **'Put a pin on the map or choose a saved place, so the fee can be worked out.'**
+  String get placePinRequired;
+
+  /// Tracking code label
+  ///
+  /// In en, this message translates to:
+  /// **'Tracking code'**
+  String get trackingCodeLabel;
+
+  /// Phone label
+  ///
+  /// In en, this message translates to:
+  /// **'Phone'**
+  String get callLabel;
+
+  /// Small note that the screen refreshes
+  ///
+  /// In en, this message translates to:
+  /// **'Updates automatically'**
+  String get liveUpdating;
+
+  /// Validation: failure reason too short
+  ///
+  /// In en, this message translates to:
+  /// **'Write at least 3 characters.'**
+  String get failReasonTooShort;
+
+  /// Badge on the map while the driver's position is updating live
+  ///
+  /// In en, this message translates to:
+  /// **'Live'**
+  String get liveBadge;
+
+  /// Under the map: when the driver's position was last received
+  ///
+  /// In en, this message translates to:
+  /// **'Driver position at {time}'**
+  String driverSeenAt(String time);
+
+  /// Under the map before the first driver position arrives
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for the driver\'s position'**
+  String get waitingForDriverPosition;
+
+  /// Under the map while the socket is down and the app polls
+  ///
+  /// In en, this message translates to:
+  /// **'Live connection lost. Checking every 10 seconds.'**
+  String get liveConnectionLost;
+
+  /// Accessibility label of the driver's marker on the map
+  ///
+  /// In en, this message translates to:
+  /// **'Driver'**
+  String get driverOnMap;
+
+  /// Driver home card title while GPS is shared
+  ///
+  /// In en, this message translates to:
+  /// **'Sharing your location'**
+  String get sharingOnTitle;
+
+  /// Driver home card body while GPS is shared
+  ///
+  /// In en, this message translates to:
+  /// **'The customer of {code} and your company can see where you are until the delivery ends or you go offline.'**
+  String sharingOnBody(String code);
+
+  /// Driver home card: when the last position was sent
+  ///
+  /// In en, this message translates to:
+  /// **'Last sent at {time}'**
+  String sharingLastSent(String time);
+
+  /// Driver home card title when location permission is needed
+  ///
+  /// In en, this message translates to:
+  /// **'Allow location to share your trip'**
+  String get sharingPermissionTitle;
+
+  /// Driver home card: why location is needed (PRV-01)
+  ///
+  /// In en, this message translates to:
+  /// **'GAARSI uses your location only while you are online with an accepted delivery, so the customer and your company can follow it. Sharing stops when the delivery ends or you go offline.'**
+  String get sharingPermissionBody;
+
+  /// Button: asks for the location permission
+  ///
+  /// In en, this message translates to:
+  /// **'Allow location'**
+  String get allowLocation;
+
+  /// Driver home card when the permission was denied for good
+  ///
+  /// In en, this message translates to:
+  /// **'Location is blocked for GAARSI. Turn it on in Settings to share your trip.'**
+  String get sharingBlockedBody;
+
+  /// Button: opens the system settings
+  ///
+  /// In en, this message translates to:
+  /// **'Open settings'**
+  String get openSettings;
+
+  /// Driver home card when the phone's location service is off
+  ///
+  /// In en, this message translates to:
+  /// **'Your phone\'s location is turned off. Turn it on to share your trip.'**
+  String get sharingServiceOffBody;
+
+  /// Button: opens the location settings
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on location'**
+  String get turnOnLocation;
 }
 
 class _AppLocalizationsDelegate

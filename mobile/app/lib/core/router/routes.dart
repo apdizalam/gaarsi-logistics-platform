@@ -12,6 +12,10 @@ abstract final class Routes {
   static const driver = '/driver';
   static const notSupported = '/account-not-supported';
 
+  /// A delivery's own screen, inside each role's shell.
+  static String customerDelivery(String id) => '$customer/deliveries/$id';
+  static String driverDelivery(String id) => '$driver/deliveries/$id';
+
   static const public = {welcome, login, register};
 
   /// Each role's own shell.

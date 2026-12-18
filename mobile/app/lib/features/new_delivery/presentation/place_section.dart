@@ -107,7 +107,7 @@ class _PlaceSectionState extends ConsumerState<PlaceSection> {
     final l10n = context.l10n;
     final landmark = (text ?? '').trim();
     final value = widget.value;
-    if (!value.hasPin && landmark.isEmpty) return l10n.placeRequired;
+    if (!value.hasPin) return l10n.placePinRequired;
     if (landmark.isNotEmpty && landmark.length < DraftRules.landmarkMin) {
       return l10n.landmarkTooShort;
     }
