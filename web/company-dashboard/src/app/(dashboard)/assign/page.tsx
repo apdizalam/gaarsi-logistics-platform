@@ -3,7 +3,7 @@ import { CircleAlert, PartyPopper, UserRoundCheck } from 'lucide-react';
 import Link from 'next/link';
 import { Suspense } from 'react';
 import { listDeliveries, type DeliverySummary } from '../../../lib/deliveries';
-import { formatDateTime, formatMoney, formatWaiting } from '../../../lib/format';
+import { formatDateTime, formatMoney, formatWaiting, minutesSince } from '../../../lib/format';
 import { linkButton } from '../link-button';
 import { PageHeading } from '../section-page';
 
@@ -12,7 +12,7 @@ export const metadata = { title: 'Assign' };
 /** Waiting longer than this is flagged (the same 15 minutes as the overview's alert). */
 const LATE_MINUTES = 15;
 
-function columns(now: number): Column<DeliverySummary>[] {
+function columns(): Column<DeliverySummary>[] {
   return [
     {
       key: 'tracking',
@@ -23,7 +23,7 @@ function columns(now: number): Column<DeliverySummary>[] {
       key: 'waiting',
       header: 'Waiting',
       cell: (d) => {
-        const minutes = Math.max(0, Math.floor((now - Date.parse(d.createdAt)) / 60000));
+        const minutes = minutesSince(d.createdAt);
         return (
           <span className="whitespace-nowrap">
             {formatWaiting(minutes)}
@@ -102,7 +102,6 @@ async function Queue() {
     );
   // Oldest first: whoever has waited longest is served first.
   const queue = [...list.data].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
-  const now = Date.now();
   return (
     <>
       <p role="status" className="text-sm text-muted-foreground">
@@ -122,7 +121,7 @@ async function Queue() {
         <DataTable
           caption="Deliveries waiting for a driver"
           hideCaption
-          columns={columns(now)}
+          columns={columns()}
           rows={queue}
           rowKey={(d) => d.id}
         />

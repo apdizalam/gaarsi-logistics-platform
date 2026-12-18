@@ -33,3 +33,8 @@ export function formatWaiting(minutes: number): string {
   const days = Math.floor(minutes / (24 * 60));
   return `${days} ${days === 1 ? 'day' : 'days'}`;
 }
+
+/** Whole minutes since a moment (never negative). Read at request time on the server. */
+export function minutesSince(iso: string): number {
+  return Math.max(0, Math.floor((Date.now() - Date.parse(iso)) / 60000));
+}
