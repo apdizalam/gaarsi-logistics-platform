@@ -595,4 +595,250 @@ class AppLocalizationsSo extends AppLocalizations {
 
   @override
   String get filterByStatus => 'Ku shaandhee xaaladda';
+
+  @override
+  String get deliveryDetailTitle => 'Gaarsiin';
+
+  @override
+  String get demoRecordBanner =>
+      'Xog tijaabo ah: tusaale loogu talagalay bandhigga, ma aha gaarsiin dhab ah.';
+
+  @override
+  String get demoBadge => 'Tijaabo';
+
+  @override
+  String get detailLoadFailed => 'Gaarsiintan lama soo dejin karin.';
+
+  @override
+  String get progressTitle => 'Horumarka';
+
+  @override
+  String get deliveryCancelledBody => 'Gaarsiintan waa la joojiyay.';
+
+  @override
+  String deliveryFailedBody(String reason) {
+    return 'Darawalku ma gaarsiin karin: $reason';
+  }
+
+  @override
+  String get deliveredBody =>
+      'Waa la gaarsiiyay. Waad ku mahadsan tahay isticmaalka GAARSI.';
+
+  @override
+  String get driverTitle => 'Darawalka';
+
+  @override
+  String get noDriverYet =>
+      'Waxaa la sugayaa in shirkaddu darawal u qoondeyso.';
+
+  @override
+  String get customerTitle => 'Macmiilka';
+
+  @override
+  String get routeTitle => 'Waddada';
+
+  @override
+  String get parcelTitle => 'Xirmada';
+
+  @override
+  String get feeLabel => 'Lacagta';
+
+  @override
+  String get cashOnDelivery => 'Lacag caddaan ah marka la gaarsiiyo';
+
+  @override
+  String distanceKm(String km) {
+    return '$km km';
+  }
+
+  @override
+  String get timelineTitle => 'Taariikhda';
+
+  @override
+  String timelineBy(String name) {
+    return 'waxaa sameeyay $name';
+  }
+
+  @override
+  String get timelineSystem => 'si toos ah';
+
+  @override
+  String get timelineEmpty => 'Wax isbeddel ah weli ma jiraan.';
+
+  @override
+  String get cancelDelivery => 'Jooji gaarsiinta';
+
+  @override
+  String get cancelConfirmTitle => 'Ma joojinaysaa gaarsiintan?';
+
+  @override
+  String get cancelConfirmBody =>
+      'Shirkadda iyo darawalka isla markiiba waa la ogeysiinayaa. Dib looma celin karo.';
+
+  @override
+  String get keepDelivery => 'Ha joojin';
+
+  @override
+  String get deliveryCancelledToast => 'Gaarsiinta waa la joojiyay.';
+
+  @override
+  String get acceptJob => 'Aqbal shaqada';
+
+  @override
+  String get declineJob => 'Diid';
+
+  @override
+  String get declineConfirmTitle => 'Ma diidaysaa shaqadan?';
+
+  @override
+  String get declineConfirmBody =>
+      'Waxay dib ugu noqonaysaa shirkaddaada si mar kale loo qoondeeyo.';
+
+  @override
+  String get markPickedUp => 'Xirmada waan qaatay';
+
+  @override
+  String get markInTransit => 'Bilow safarka';
+
+  @override
+  String get markDelivered => 'Waa la gaarsiiyay';
+
+  @override
+  String get markFailed => 'Lama gaarsiin karin';
+
+  @override
+  String get receivedByTitle => 'Yaa qaatay xirmada?';
+
+  @override
+  String get receivedByLabel => 'Magaca qofka (ikhtiyaari)';
+
+  @override
+  String get confirmDelivered => 'Xaqiiji gaarsiinta';
+
+  @override
+  String get failReasonTitle => 'Maxaa loo gaarsiin waayay?';
+
+  @override
+  String get failReasonLabel => 'Sababta';
+
+  @override
+  String get failReasonHint => 'Tusaale: ciwaanka qofna kuma jiro';
+
+  @override
+  String get confirmFailed => 'Soo sheeg guul-darrada';
+
+  @override
+  String get jobAccepted =>
+      'Shaqada waa la aqbalay. U dhaqaaq goobta laga qaadayo.';
+
+  @override
+  String get jobDeclined => 'Shaqada waa la diiday.';
+
+  @override
+  String get statusSaved => 'Xaaladda waa la cusboonaysiiyay.';
+
+  @override
+  String get errorStatusChanged =>
+      'Gaarsiintan hadda ayay isbeddeshay. Waa la cusboonaysiiyay.';
+
+  @override
+  String get errorNotFound => 'Gaarsiintan lama helin.';
+
+  @override
+  String get errorOutsideArea =>
+      'Mid ka mid ah goobaha wuu ka baxsan yahay aagga GAARSI ka shaqeyso.';
+
+  @override
+  String get errorCompanyUnavailable =>
+      'Shirkaddan hadda ma qaadanayso gaarsiimo. Dooro mid kale.';
+
+  @override
+  String get quoteLoading => 'Lacagta ayaa la xisaabinayaa…';
+
+  @override
+  String get quoteFailed => 'Lacagta lama xisaabin karin.';
+
+  @override
+  String get sendRequest => 'Dir codsiga';
+
+  @override
+  String requestSent(String code) {
+    return 'Codsiga waa la diray. Koodka raadraaca $code.';
+  }
+
+  @override
+  String get reviewPaymentNote =>
+      'Darawalka ayaad lacag caddaan ah siinaysaa marka xirmadu timaado. Lacagta waxay ka timaaddaa qiimaha shirkadda.';
+
+  @override
+  String get placePinRequired =>
+      'Calaamad ku dhig khariidadda ama dooro goob la keydiyay, si lacagta loo xisaabiyo.';
+
+  @override
+  String get trackingCodeLabel => 'Koodka raadraaca';
+
+  @override
+  String get callLabel => 'Telefoon';
+
+  @override
+  String get liveUpdating => 'Si toos ah ayuu isu cusboonaysiiyaa';
+
+  @override
+  String get failReasonTooShort => 'Qor ugu yaraan 3 xaraf.';
+
+  @override
+  String get liveBadge => 'Toos';
+
+  @override
+  String driverSeenAt(String time) {
+    return 'Goobta darawalka $time';
+  }
+
+  @override
+  String get waitingForDriverPosition => 'Waxaa la sugayaa goobta darawalka';
+
+  @override
+  String get liveConnectionLost =>
+      'Xiriirka tooska ah wuu go\'ay. Waxaa la hubinayaa 10-kii ilbiriqsi kasta.';
+
+  @override
+  String get driverOnMap => 'Darawalka';
+
+  @override
+  String get sharingOnTitle => 'Goobtaada waa la wadaagayaa';
+
+  @override
+  String sharingOnBody(String code) {
+    return 'Macmiilka $code iyo shirkaddaadu waxay arki karaan meesha aad joogto ilaa gaarsiintu dhammaato ama aad ka baxdo khadka.';
+  }
+
+  @override
+  String sharingLastSent(String time) {
+    return 'Markii ugu dambeysay la diray $time';
+  }
+
+  @override
+  String get sharingPermissionTitle =>
+      'Oggolow goobta si aad u wadaagto safarkaaga';
+
+  @override
+  String get sharingPermissionBody =>
+      'GAARSI waxay isticmaashaa goobtaada oo keliya marka aad khadka joogto oo aad haysato gaarsiin la aqbalay, si macmiilka iyo shirkaddaadu ula socdaan. Wadaagistu way joogsataa marka gaarsiintu dhammaato ama aad ka baxdo khadka.';
+
+  @override
+  String get allowLocation => 'Oggolow goobta';
+
+  @override
+  String get sharingBlockedBody =>
+      'Goobta waa u xiran tahay GAARSI. Ka shid Dejinta si aad u wadaagto safarkaaga.';
+
+  @override
+  String get openSettings => 'Fur dejinta';
+
+  @override
+  String get sharingServiceOffBody =>
+      'Goobta taleefankaagu way dansan tahay. Shid si aad u wadaagto safarkaaga.';
+
+  @override
+  String get turnOnLocation => 'Shid goobta';
 }

@@ -1,27 +1,37 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/design/design_system.dart';
 import '../../../core/l10n/l10n.dart';
+import '../../../core/router/routes.dart';
+import '../../auth/application/auth_controller.dart';
+import '../../auth/domain/auth_models.dart';
 import '../../auth/presentation/widgets/auth_form.dart' show messageFor;
 import '../application/my_deliveries.dart';
 import '../domain/delivery.dart';
 
 /// One delivery: tracking code, status pill, pickup and destination, company and date.
-class DeliveryCard extends StatelessWidget {
+/// Tapping opens the delivery in the viewer's own shell.
+class DeliveryCard extends ConsumerWidget {
   const DeliveryCard(this.delivery, {super.key});
 
   final Delivery delivery;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final auth = ref.watch(authControllerProvider);
+    final isDriver = auth is SignedIn && auth.user.role == AppRole.driver;
     final l10n = context.l10n;
     final d = delivery;
     final date = MaterialLocalizations.of(context)
         .formatMediumDate(d.createdAt);
     final meta = [?d.companyName, date].join(' · ');
     return GaarsiCard(
+      onTap: () => context.push(
+        isDriver ? Routes.driverDelivery(d.id) : Routes.customerDelivery(d.id),
+      ),
       semanticLabel: l10n.deliveryCardLabel(
         d.trackingCode,
         d.status.label(l10n),
@@ -42,6 +52,10 @@ class DeliveryCard extends StatelessWidget {
                     ),
                   ),
                 ),
+                if (d.isDemo) ...[
+                  const _DemoBadge(),
+                  const SizedBox(width: GaarsiSpacing.xs),
+                ],
                 StatusPill(d.status),
               ],
             ),
@@ -69,6 +83,32 @@ class DeliveryCard extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Marks a demonstration record in lists.
+class _DemoBadge extends StatelessWidget {
+  const _DemoBadge();
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: BoxDecoration(
+      color: GaarsiColors.warningSurface,
+      borderRadius: BorderRadius.circular(GaarsiRadius.full),
+    ),
+    child: Padding(
+      padding: const EdgeInsets.symmetric(
+        horizontal: GaarsiSpacing.sm,
+        vertical: GaarsiSpacing.xxs,
+      ),
+      child: Text(
+        context.l10n.demoBadge,
+        style: GaarsiTypography.caption.copyWith(
+          color: GaarsiColors.warningText,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+    ),
+  );
 }
 
 class _Place extends StatelessWidget {

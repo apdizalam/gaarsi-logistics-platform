@@ -4,7 +4,9 @@ import 'package:flutter/widgets.dart' show SizedBox;
 import 'package:flutter_riverpod/misc.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:gaarsi/core/l10n/locale_controller.dart';
+import 'package:gaarsi/core/location/location_source.dart';
 import 'package:gaarsi/core/map/gaarsi_map.dart';
+import 'package:gaarsi/core/realtime/realtime.dart';
 import 'package:gaarsi/features/auth/data/auth_repository.dart';
 import 'package:gaarsi/features/auth/data/token_store.dart';
 import 'package:gaarsi/features/auth/domain/auth_models.dart';
@@ -218,7 +220,105 @@ class FakeDeliveriesRepository implements DeliveriesRepository {
       _ => throw StateError('unexpected $next'),
     };
   }
+
+  /// Deliveries GET /deliveries/{id} knows, by id; cancel and the driver fake update them.
+  final Map<String, Delivery> byId = {};
+  final Map<String, List<DeliveryEvent>> eventsById = {};
+
+  /// What POST /deliveries/quote answers: a [Quote], an [ApiException] or a [Completer].
+  Object nextQuote = const Quote(
+    distanceM: 2400,
+    feeAmount: 3.2,
+    currency: 'USD',
+  );
+
+  /// What POST /deliveries answers: a [Delivery] or an [ApiException].
+  Object? nextCreate;
+  final List<(Map<String, dynamic>, String)> created = [];
+  final List<String> cancelled = [];
+
+  @override
+  Future<Delivery> get(String accessToken, String id) async =>
+      byId[id] ??
+      (throw const ApiException(
+        statusCode: 404,
+        code: 'NOT_FOUND',
+        message: 'Not found',
+      ));
+
+  @override
+  Future<List<DeliveryEvent>> events(String accessToken, String id) async =>
+      eventsById[id] ?? const [];
+
+  @override
+  Future<Quote> quote(
+    String accessToken, {
+    required String companyId,
+    required LatLng pickup,
+    required LatLng dropoff,
+  }) async => switch (nextQuote) {
+    final Quote q => q,
+    final ApiException e => throw e,
+    final Completer<Quote> c => c.future,
+    _ => throw StateError('unexpected $nextQuote'),
+  };
+
+  @override
+  Future<Delivery> create(
+    String accessToken,
+    Map<String, dynamic> body, {
+    required String idempotencyKey,
+  }) async {
+    created.add((body, idempotencyKey));
+    return switch (nextCreate) {
+      final Delivery d => byId[d.id] = d,
+      final ApiException e => throw e,
+      _ => throw StateError('unexpected $nextCreate'),
+    };
+  }
+
+  /// Driver positions by delivery id (FR-CUS-04); missing means none yet.
+  final positions = <String, DriverPosition?>{};
+  int locationCalls = 0;
+
+  @override
+  Future<DriverPosition?> location(String accessToken, String id) async {
+    locationCalls++;
+    return positions[id];
+  }
+
+  @override
+  Future<Delivery> cancel(
+    String accessToken,
+    String id, {
+    String? reason,
+  }) async {
+    cancelled.add(id);
+    final d = byId[id]!;
+    return byId[id] = copyWithStatus(d, DeliveryStatus.cancelled);
+  }
 }
+
+/// [d] with another status (the fakes' version of a status change).
+Delivery copyWithStatus(Delivery d, DeliveryStatus status) => Delivery(
+  id: d.id,
+  trackingCode: d.trackingCode,
+  status: status,
+  pickupText: d.pickupText,
+  dropoffText: d.dropoffText,
+  createdAt: d.createdAt,
+  companyName: d.companyName,
+  recipientName: d.recipientName,
+  recipientPhone: d.recipientPhone,
+  feeAmount: d.feeAmount,
+  currency: d.currency,
+  pickupPoint: d.pickupPoint,
+  dropoffPoint: d.dropoffPoint,
+  customerName: d.customerName,
+  driver: d.driver,
+  parcelDescription: d.parcelDescription,
+  isDemo: d.isDemo,
+);
 
 /// The driver endpoints without a server. [nextJobs] works like
 /// [FakeDeliveriesRepository.next]; [nextAvailability] is null (save what was asked), an
@@ -252,6 +352,67 @@ class FakeDriverRepository implements DriverRepository {
       final Completer<List<Delivery>> c => c.future,
       _ => throw StateError('unexpected $nextJobs'),
     };
+  }
+
+  /// The shared store of deliveries (the same fake the detail screen reads).
+  FakeDeliveriesRepository? store;
+  final List<String> accepted = [];
+  final List<String> declined = [];
+  final List<(String, DeliveryStatus, String?, String?)> statusUpdates = [];
+
+  /// Thrown by the next accept/decline/status call, then cleared.
+  ApiException? nextActionError;
+
+  Delivery _move(String id, DeliveryStatus status) {
+    final error = nextActionError;
+    if (error != null) {
+      nextActionError = null;
+      throw error;
+    }
+    final s = store!;
+    return s.byId[id] = copyWithStatus(s.byId[id]!, status);
+  }
+
+  @override
+  Future<Delivery> accept(String accessToken, String id) async {
+    accepted.add(id);
+    return _move(id, DeliveryStatus.accepted);
+  }
+
+  @override
+  Future<void> decline(String accessToken, String id, {String? reason}) async {
+    declined.add(id);
+    _move(id, DeliveryStatus.pending);
+  }
+
+  @override
+  Future<Delivery> updateStatus(
+    String accessToken,
+    String id, {
+    required DeliveryStatus status,
+    String? reason,
+    String? receivedBy,
+    LatLng? location,
+  }) async {
+    statusUpdates.add((id, status, reason, receivedBy));
+    return _move(id, status);
+  }
+
+  /// Positions sent over REST (the socket fallback), and an error to throw next.
+  final sentLocations = <Map<String, Object?>>[];
+  ApiException? nextLocationError;
+
+  @override
+  Future<void> sendLocation(
+    String accessToken,
+    Map<String, Object?> fix,
+  ) async {
+    final error = nextLocationError;
+    if (error != null) {
+      nextLocationError = null;
+      throw error;
+    }
+    sentLocations.add(fix);
   }
 
   @override
@@ -300,7 +461,14 @@ class FakeNewDeliveryRepository implements NewDeliveryRepository {
       AvailableCompany(id: 'c-1', name: 'Borama Express', area: 'Hargeisa'),
       AvailableCompany(id: 'c-2', name: 'Berbera Cargo'),
     ],
-    this.nextPlaces = const <SavedPlace>[],
+    this.nextPlaces = const <SavedPlace>[
+      SavedPlace(
+        id: 'p-home',
+        label: 'Home',
+        point: LatLng(9.5571, 44.0650),
+        landmark: 'Next to the Jigjiga Yar mosque',
+      ),
+    ],
   });
 
   Object nextCompanies;
@@ -423,22 +591,117 @@ List<Override> appOverrides(
   FakeDriverRepository? driver,
   FakeNewDeliveryRepository? newDelivery,
   FakeHistoryRepository? history,
-}) => [
-  historyRepositoryProvider.overrideWithValue(
-    history ?? FakeHistoryRepository(),
-  ),
-  newDeliveryRepositoryProvider.overrideWithValue(
-    newDelivery ?? FakeNewDeliveryRepository(),
-  ),
-  tileLayerProvider.overrideWithValue(const SizedBox.expand()),
-  driverRepositoryProvider.overrideWithValue(driver ?? FakeDriverRepository()),
-  authRepositoryProvider.overrideWithValue(repo),
-  deliveriesRepositoryProvider.overrideWithValue(
-    deliveries ?? FakeDeliveriesRepository(),
-  ),
-  tokenStoreProvider.overrideWithValue(store),
-  localeStoreProvider.overrideWithValue(language ?? MemoryLocaleStore()),
-  apiHealthProvider.overrideWith(
-    (ref) async => const HealthStatus(status: 'ok', version: '0.1.0'),
-  ),
-];
+  FakeRealtime? realtime,
+  FakeLocationSource? location,
+}) {
+  // The driver fake moves deliveries in the same store the detail screen reads.
+  final store_ = deliveries ?? FakeDeliveriesRepository();
+  final drivers = (driver ?? FakeDriverRepository())..store ??= store_;
+  return [
+    historyRepositoryProvider.overrideWithValue(
+      history ?? FakeHistoryRepository(),
+    ),
+    newDeliveryRepositoryProvider.overrideWithValue(
+      newDelivery ?? FakeNewDeliveryRepository(),
+    ),
+    tileLayerProvider.overrideWithValue(const SizedBox.expand()),
+    realtimeProvider.overrideWithValue(realtime),
+    locationSourceProvider.overrideWithValue(location ?? FakeLocationSource()),
+    driverRepositoryProvider.overrideWithValue(drivers),
+    authRepositoryProvider.overrideWithValue(repo),
+    deliveriesRepositoryProvider.overrideWithValue(store_),
+    tokenStoreProvider.overrideWithValue(store),
+    localeStoreProvider.overrideWithValue(language ?? MemoryLocaleStore()),
+    apiHealthProvider.overrideWith(
+      (ref) async => const HealthStatus(status: 'ok', version: '0.1.0'),
+    ),
+  ];
+}
+
+/// A [Realtime] the test drives: push events with [push], flip [connected].
+class FakeRealtime implements Realtime {
+  FakeRealtime({bool connected = true})
+    : _connected = connected; // ignore: prefer_initializing_formals
+
+  final _events = StreamController<RealtimeEvent>.broadcast();
+  final _connection = StreamController<bool>.broadcast();
+  final joined = <String>{};
+  final sent = <Map<String, Object?>>[];
+
+  /// Whether `driver:location` is accepted; false makes the app fall back to REST.
+  bool acceptLocations = true;
+  bool _connected;
+
+  void push(RealtimeEvent event) => _events.add(event);
+
+  set connected(bool value) {
+    _connected = value;
+    _connection.add(value);
+  }
+
+  @override
+  bool get isConnected => _connected;
+
+  @override
+  Stream<bool> get connection => _connection.stream;
+
+  @override
+  Stream<RealtimeEvent> get events => _events.stream;
+
+  @override
+  Future<bool> joinDelivery(String deliveryId) async {
+    joined.add(deliveryId);
+    return _connected;
+  }
+
+  @override
+  void leaveDelivery(String deliveryId) => joined.remove(deliveryId);
+
+  @override
+  Future<bool> sendLocation(Map<String, Object?> fix) async {
+    if (!_connected || !acceptLocations) return false;
+    sent.add(fix);
+    return true;
+  }
+
+  @override
+  void dispose() {}
+}
+
+/// The phone's GPS for tests: set [current], answer [request] with [onRequest], and emit
+/// fixes with [emit].
+class FakeLocationSource implements LocationSource {
+  FakeLocationSource({this.current = LocationAccess.granted});
+
+  LocationAccess current;
+  LocationAccess onRequest = LocationAccess.granted;
+  int requests = 0;
+  int settingsOpened = 0;
+  int listeners = 0;
+  final _fixes = StreamController<LocationFix>.broadcast(onListen: () {});
+
+  void emit(LatLng point, {DateTime? at}) => _fixes.add(
+    LocationFix(point: point, at: at ?? DateTime.now(), accuracy: 5, speed: 4),
+  );
+
+  @override
+  Future<LocationAccess> access() async => current;
+
+  @override
+  Future<LocationAccess> request() async {
+    requests++;
+    return current = onRequest;
+  }
+
+  @override
+  Stream<LocationFix> watch() {
+    listeners++;
+    return _fixes.stream;
+  }
+
+  @override
+  Future<void> openAppSettings() async => settingsOpened++;
+
+  @override
+  Future<void> openLocationSettings() async => settingsOpened++;
+}

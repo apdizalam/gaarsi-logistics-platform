@@ -9,6 +9,7 @@ import '../../features/auth/presentation/login_screen.dart';
 import '../../features/auth/presentation/register_screen.dart';
 import '../../features/auth/presentation/splash_screen.dart';
 import '../../features/customer/presentation/customer_shell.dart';
+import '../../features/deliveries/presentation/delivery_detail_screen.dart';
 import '../../features/driver/presentation/driver_shell.dart';
 import '../../features/home/presentation/home_screen.dart';
 import '../../features/new_delivery/presentation/new_delivery_screen.dart';
@@ -53,8 +54,18 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => const NewDeliveryScreen(),
       ),
       GoRoute(
+        path: '${Routes.customer}/deliveries/:id',
+        builder: (context, state) =>
+            DeliveryDetailScreen(id: state.pathParameters['id']!),
+      ),
+      GoRoute(
         path: Routes.driver,
         builder: (context, state) => const DriverShell(),
+      ),
+      GoRoute(
+        path: '${Routes.driver}/deliveries/:id',
+        builder: (context, state) =>
+            DeliveryDetailScreen(id: state.pathParameters['id']!),
       ),
       GoRoute(
         path: Routes.notSupported,

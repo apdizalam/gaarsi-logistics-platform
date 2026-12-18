@@ -8,6 +8,7 @@ import '../../auth/application/auth_controller.dart';
 import '../../auth/presentation/widgets/auth_form.dart' show messageFor;
 import '../../deliveries/presentation/delivery_list.dart';
 import '../application/driver_dashboard.dart';
+import 'location_sharing_card.dart';
 
 /// Driver home (doc 10, "Driver dashboard"): greeting, the online/offline switch and today's
 /// jobs. Pull down to refresh the jobs.
@@ -45,6 +46,7 @@ class DriverHomeScreen extends ConsumerWidget {
                   ),
                   const SizedBox(height: GaarsiSpacing.lg),
                   const AvailabilityCard(),
+                  const LocationSharingCard(),
                   const SizedBox(height: GaarsiSpacing.xl),
                   Text(l10n.todaysJobs, style: GaarsiTypography.h4),
                 ],
